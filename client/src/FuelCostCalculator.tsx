@@ -7,6 +7,7 @@
 // fuel-card checks). Prefills, each labelled with its source:
 //   - MPG from the truck profile (Settings → Truck),
 //   - price from the average of the driver's logged fuel purchases,
+//     else the EIA weekly diesel average (auto-updated server-side),
 //     else their Settings diesel price,
 //   - miles from a picked load (loaded + deadhead, the burn counts
 //     both — and when the load has pay on file, the answer adds the
@@ -36,6 +37,9 @@ export function FuelCostCalculator() {
   const profileQ = useQuery({ queryKey: ["profile"], queryFn: () => api.getProfile({}) });
   const loadsQ = useQuery({ queryKey: ["loads"], queryFn: () => api.listLoads({ limit: 50 }) });
   const fuelQ = useQuery({ queryKey: ["fuel-purchases"], queryFn: () => api.listFuelPurchases({ limit: 200 }) });
+  // The EIA weekly snapshot rides the shared fuel-price-data read
+  // (the server serves the eia block on every plan — public context).
+  const fuelPriceQ = useQuery({ queryKey: ["fuel-price-data"], queryFn: () => api.getFuelPriceData({}) });
 
   const [loadId, setLoadId] = useState("");
   const [distance, setDistance] = useState("");
@@ -56,17 +60,21 @@ export function FuelCostCalculator() {
   }, [mpgDone, profileQ.data]);
 
   useEffect(() => {
-    if (priceDone || !profileQ.data || fuelQ.isLoading) return;
+    if (priceDone || !profileQ.data || fuelQ.isLoading || fuelPriceQ.isLoading) return;
     const avg = avgLoggedFuelPrice(fuelQ.data?.purchases ?? []);
+    const eiaNational = fuelPriceQ.data?.eia?.national;
     if (avg != null) {
       setPrice(avg.toFixed(2));
       setPriceSource("average of your logged fuel prices");
+    } else if (typeof eiaNational === "number" && eiaNational >= 0.5 && eiaNational <= 15) {
+      setPrice(eiaNational.toFixed(2));
+      setPriceSource("EIA weekly diesel average — auto-updated");
     } else if (profileQ.data.profile?.dieselPrice) {
       setPrice(String(profileQ.data.profile.dieselPrice));
       setPriceSource("your Settings diesel price");
     }
     setPriceDone(true);
-  }, [priceDone, profileQ.data, fuelQ.data, fuelQ.isLoading]);
+  }, [priceDone, profileQ.data, fuelQ.data, fuelQ.isLoading, fuelPriceQ.data, fuelPriceQ.isLoading]);
 
   const loads = useMemo(
     () => (loadsQ.data?.loads ?? []).filter((l) => l.loadedMiles != null),

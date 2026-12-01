@@ -23,6 +23,7 @@ import { CYCLE_LIMITS, cycleTypeOf, hosClocksFromEvents, type CycleType, type Ho
 import { inspectionKindForRemark } from "./remarkInspection";
 import { createGpsFixFilter, type FixRejection } from "./gpsFilter";
 import { OFF_ROUTE_MI, OFF_ROUTE_SUSTAIN_MS, REROUTE_COOLDOWN_MS, bearingDeltaDeg, corridorSwingVia, createParallelTrackTracker, headingFromTrack, normalizeBearingDeg, projectOntoRoute, smoothBearingDeg, snapDisplayToRoute } from "./routeGeometry";
+import { resolveEstimateDieselPrice } from "./fuelEstimate";
 import { MAP_LAYER_CATEGORIES, buildings3dOn, effectiveBaseStyle, effectivePitchDeg, isIntelVisible, normalizeMapPrefs, offlineAutoSwitchApplies, resolveMapDayNight, satelliteFallbackActive, selectBearingSource, trafficLiveRefreshEnabled, trafficNotesVisible, type MapPrefs } from "./mapPrefs";
 import { DRIVE_GLASS_LEVELS, DRIVE_OVERLAYS, STANDARD_DRIVE_LAYOUT, displayedSpeedMph, driveSolidBg, isStandardDriveLayout, visibleDriveOverlays } from "./driveScreen";
 import { CarDisplay, CarModePanel, HeadUnitDisplay } from "./CarModePanel";
@@ -4096,6 +4097,16 @@ export function App() {
     queryFn: () => api.getFuelPriceData({}),
     enabled: goldTier,
   });
+  // Planning-estimate channel for buildRouteOption: route cards'
+  // fuel $ / net pay resolve their per-gallon figure from this data
+  // (fuelEstimate.ts — last logged purchase, else the auto-refreshed
+  // EIA weekly average, else the profile setting). Mirrored into a
+  // ref so a plan built from any render sees the latest landed data,
+  // the same pattern as the route/position refs.
+  const fuelPriceDataRef = useRef<FuelPriceData | null>(null);
+  useEffect(() => {
+    fuelPriceDataRef.current = fuelPriceQuery.data ?? null;
+  }, [fuelPriceQuery.data]);
   // Market Pulse — weekly spot-rate context (2026-11-04). Public
   // context data, ungated (the EIA precedent); one shared query
   // feeds both placements (Today + Loads). Never on Drive.
@@ -7342,7 +7353,19 @@ export function App() {
       return ms;
     });
     const fuelGal = profile.mpg > 0 ? miles / profile.mpg : 0;
-    const fuelCost = fuelGal * profile.dieselPrice;
+    // Planning-estimate price (fuelEstimate.ts): the driver's last
+    // logged purchase price, else the EIA weekly national average —
+    // auto-refreshed server-side, so the estimate tracks the market
+    // on its own instead of sitting on the hand-set profile value —
+    // else that profile setting as the fallback. An ESTIMATE for
+    // planning only: logged fuel purchases (actuals) always keep
+    // the price the driver entered.
+    const estimatePrice = resolveEstimateDieselPrice({
+      lastPurchasePerGal: fuelPriceDataRef.current?.ownPurchases?.[0]?.pricePerGallon,
+      eiaNational: fuelPriceDataRef.current?.eia?.national,
+      profilePerGal: profile.dieselPrice,
+    });
+    const fuelCost = fuelGal * (estimatePrice?.perGal ?? profile.dieselPrice);
     // Pay: CPM drivers earn miles × their rate. Percent drivers earn
     // their % of the ACTIVE load's gross — the same on every option,
     // so options differ on fuel, time, and safety. No % set or no load
@@ -23216,9 +23239,11 @@ export function App() {
                   </div>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-                  Fuel range, diesel price, and MPG are your planning defaults for route cost math — live pump
-                  prices are shown per stop only where a public source actually has them. They save with SAVE
-                  SETTINGS at the bottom.
+                  Fuel range and MPG are your planning defaults for route cost math. Route and load fuel
+                  estimates price diesel automatically — your last logged fuel price, or the EIA weekly
+                  diesel average (refreshed weekly) — and this diesel price is only the fallback for when
+                  neither has reached the app yet. Live pump prices are shown per stop only where a public
+                  source actually has them. They save with SAVE SETTINGS at the bottom.
                 </p>
                 <div className="mt-4">
                   <BackgroundPanel
@@ -24747,7 +24772,7 @@ export function App() {
               SAVE SETTINGS
             </button>
             <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
-              Defaults if you never change them: 13'6" tall, 80,000 lbs, 53 ft trailer, 6.5 mpg, $3.89/gal diesel, 1,000 mi range. The diesel price is your planning number for cost math — live pump prices are shown per stop only where a public source actually has them.
+              Defaults if you never change them: 13'6" tall, 80,000 lbs, 53 ft trailer, 6.5 mpg, $3.89/gal diesel, 1,000 mi range. That diesel price is only the fallback planning number — route and load estimates otherwise price fuel from your last logged purchase or the EIA weekly diesel average, which updates itself. Live pump prices are shown per stop only where a public source actually has them.
             </p>
           </div>
         </div>
