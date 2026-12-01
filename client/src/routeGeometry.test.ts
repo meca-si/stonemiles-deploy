@@ -12,6 +12,7 @@ OFF_ROUTE_MI,
 PARALLEL_MIN_TRAVEL_MI,
 PARALLEL_SUSTAIN_MS,
 bearingDeltaDeg,
+corridorSwingVia,
 createParallelTrackTracker,
 headingFromTrack,
 isParallelCandidate,
@@ -361,5 +362,64 @@ describe("parallel-road tracker — road test #5 calibration (2026-11-01)", () =
     const h = headingFromTrack(shape);
     expect(h).not.toBeNull();
     expect(Math.min(Math.abs((h as number) - 0), Math.abs((h as number) - 360))).toBeLessThan(10);
+  });
+});
+
+describe("corridorSwingVia", () => {
+  // The reported pair (driver, 2026-12-01): the direct plan offered
+  // only I-85-corridor options; the swing line is the I-81 corridor.
+  const PENSACOLA = { lat: 30.409155, lon: -87.254346 };
+  const MARIETTA = { lat: 40.0614034, lon: -76.5381507 };
+  const KNOXVILLE = { lat: 35.9606, lon: -83.9207 };
+  const ATLANTA = { lat: 33.749, lon: -84.388 };
+
+  function havMi(a: LatLon, b: LatLon): number {
+    const R = 3958.8;
+    const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+    const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+    const s =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(s));
+  }
+
+  test("Pensacola → Marietta swings north-west of the midpoint, onto the I-81 corridor side", () => {
+    const via = corridorSwingVia(PENSACOLA, MARIETTA);
+    expect(via.lat).toBeCloseTo(36.5212, 3);
+    expect(via.lon).toBeCloseTo(-83.0545, 3);
+    // The swing point sits up by the I-75/I-81 corridor (Knoxville),
+    // far from the direct route's I-85 corridor (Atlanta).
+    expect(havMi(via, KNOXVILLE)).toBeLessThan(75);
+    expect(havMi(via, ATLANTA)).toBeGreaterThan(150);
+  });
+
+  test("side -1 is the reflection of side 1 through the midpoint", () => {
+    const mid = { lat: (PENSACOLA.lat + MARIETTA.lat) / 2, lon: (PENSACOLA.lon + MARIETTA.lon) / 2 };
+    const left = corridorSwingVia(PENSACOLA, MARIETTA, 1);
+    const right = corridorSwingVia(PENSACOLA, MARIETTA, -1);
+    expect(right.lat).toBeCloseTo(2 * mid.lat - left.lat, 9);
+    expect(right.lon).toBeCloseTo(2 * mid.lon - left.lon, 9);
+    // The return trip's swing (Marietta → Pensacola, side 1) lands
+    // where the outbound mirrored swing does — the mirror symmetry
+    // the backfill's retry relies on.
+    const back = corridorSwingVia(MARIETTA, PENSACOLA, 1);
+    expect(back.lat).toBeCloseTo(right.lat, 9);
+    expect(back.lon).toBeCloseTo(right.lon, 9);
+  });
+
+  test("a due-north run swings due west on side 1 and due east on side -1", () => {
+    const from = { lat: 30, lon: -85 };
+    const to = { lat: 40, lon: -85 };
+    const west = corridorSwingVia(from, to, 1);
+    expect(west.lat).toBeCloseTo(35, 9);
+    expect(west.lon).toBeCloseTo(-86.2, 9);
+    const east = corridorSwingVia(from, to, -1);
+    expect(east.lat).toBeCloseTo(35, 9);
+    expect(east.lon).toBeCloseTo(-83.8, 9);
+  });
+
+  test("a degenerate same-point run returns the point itself", () => {
+    const p = { lat: 35.5, lon: -82.5 };
+    expect(corridorSwingVia(p, p)).toEqual(p);
   });
 });

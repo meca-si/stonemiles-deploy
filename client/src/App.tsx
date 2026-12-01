@@ -22,7 +22,7 @@ import { api, type ApiResponse } from "./api";
 import { CYCLE_LIMITS, cycleTypeOf, hosClocksFromEvents, type CycleType, type HosClockResult } from "./hosEngine";
 import { inspectionKindForRemark } from "./remarkInspection";
 import { createGpsFixFilter, type FixRejection } from "./gpsFilter";
-import { OFF_ROUTE_MI, OFF_ROUTE_SUSTAIN_MS, REROUTE_COOLDOWN_MS, bearingDeltaDeg, createParallelTrackTracker, headingFromTrack, normalizeBearingDeg, projectOntoRoute, smoothBearingDeg, snapDisplayToRoute } from "./routeGeometry";
+import { OFF_ROUTE_MI, OFF_ROUTE_SUSTAIN_MS, REROUTE_COOLDOWN_MS, bearingDeltaDeg, corridorSwingVia, createParallelTrackTracker, headingFromTrack, normalizeBearingDeg, projectOntoRoute, smoothBearingDeg, snapDisplayToRoute } from "./routeGeometry";
 import { MAP_LAYER_CATEGORIES, buildings3dOn, effectiveBaseStyle, effectivePitchDeg, isIntelVisible, normalizeMapPrefs, offlineAutoSwitchApplies, resolveMapDayNight, satelliteFallbackActive, selectBearingSource, trafficLiveRefreshEnabled, trafficNotesVisible, type MapPrefs } from "./mapPrefs";
 import { DRIVE_GLASS_LEVELS, DRIVE_OVERLAYS, STANDARD_DRIVE_LAYOUT, displayedSpeedMph, driveSolidBg, isStandardDriveLayout, visibleDriveOverlays } from "./driveScreen";
 import { CarDisplay, CarModePanel, HeadUnitDisplay } from "./CarModePanel";
@@ -7941,11 +7941,21 @@ export function App() {
       if (!publish(options)) return false;
       if (fast) {
         void backfillAlternates(reqId, from, to, tollsOverride, options[0]!);
-      } else if (options.length === 1 && mergedVia.length === 0) {
-        // No variant backfill on a via-pinned line: the variant is
-        // built off this same body and could only re-draw the stops'
-        // line or drop them — one honest route is the whole offer.
-        void backfillVariant(reqId, body, options[0]!);
+      } else if (mergedVia.length === 0 && options.length < 3) {
+        // No variant backfill on a via-pinned line: a variant could
+        // only re-draw the stops' line or drop the stops themselves.
+        if (haversineMi(from, to) > 300) {
+          // Long haul: the alternates in this answer are minor
+          // variants of ONE corridor (verified live 2026-12-01 —
+          // Pensacola → Marietta returned an I-85 primary plus one
+          // I-85 alternate, and asking for more alternates changed
+          // nothing), so the genuinely different option is the OTHER
+          // corridor. Backfill the corridor-swing variant — the
+          // sectioned fallback's mechanism — behind what published.
+          void backfillCorridorVariant(reqId, from, to, tollsOverride, options);
+        } else if (options.length === 1) {
+          void backfillVariant(reqId, body, options[0]!);
+        }
       }
       return true;
     } catch {
@@ -7982,6 +7992,64 @@ export function App() {
     }
   };
 
+  // Background backfill after a DIRECT long-haul plan that published
+  // fewer than 3 options: the routing service's alternates hug the
+  // optimal corridor, so the missing option is the other corridor.
+  // Build it the way the sectioned long-haul backfill does — a
+  // sectioned run pinned through the corridor-swing waypoint
+  // (routeGeometry.corridorSwingVia; a single direct via request
+  // would blow the server's 1,500 km path cap, error 154) — and
+  // merge it behind the published options. The published primary is
+  // never replaced, near-duplicates (≤1 mi from an option already
+  // shown) are dropped, the chooser's 3-option cap holds, and a
+  // stale reqId drops the whole merge. The swing tries the
+  // left-of-travel side first; if that line lands on a corridor
+  // already shown (a return trip runs the mirror image — its direct
+  // route hugs the same physical corridor), it retries mirrored.
+  const backfillCorridorVariant = async (
+    reqId: number,
+    from: LatLon,
+    to: { label: string } & LatLon,
+    tollsOverride: boolean | undefined,
+    published: RouteOption[],
+  ): Promise<void> => {
+    const primary = published[0]!;
+    for (const side of [1, -1] as const) {
+      if (routeReqRef.current !== reqId) return;
+      try {
+        const trips = await routeSectioned(from, to, tollsOverride, { via: [corridorSwingVia(from, to, side)] });
+        if (routeReqRef.current !== reqId) return;
+        const opt = buildRouteOption(trips, published.length);
+        if (!opt) continue;
+        if (published.some((p) => Math.abs(p.miles - opt.miles) <= 1)) continue;
+        // The merge outcome rides in a holder object: assignments
+        // inside the setRoutes updater are invisible to the type
+        // checker's narrowing of a plain captured variable.
+        const outcome: { value: "merged" | "stale" | "dup" } = { value: "stale" };
+        setRoutes((prev) => {
+          if (prev.length === 0 || prev[0]!.miles !== primary.miles || prev[0]!.coords.length !== primary.coords.length) return prev;
+          if (prev.length >= 3) return prev;
+          if (prev.some((r) => Math.abs(r.miles - opt.miles) <= 1)) {
+            outcome.value = "dup";
+            return prev;
+          }
+          outcome.value = "merged";
+          return [...prev, opt];
+        });
+        if (outcome.value === "merged") {
+          void enrichWeather(opt, reqId);
+          void enrichTraffic([...published, opt], reqId);
+          return;
+        }
+        if (outcome.value === "stale") return;
+        // "dup": this swing duplicated a corridor already on screen
+        // — fall through and try the mirrored swing.
+      } catch {
+        // This side couldn't be built — try the mirrored swing.
+      }
+    }
+  };
+
   // Background backfill after a SECTIONED long-haul plan: the direct
   // alternates request is impossible past the server's path cap, so
   // the 2nd and 3rd options are built as genuinely different sectioned
@@ -7998,11 +8066,7 @@ export function App() {
     tollsOverride: boolean | undefined,
     primary: RouteOption,
   ): Promise<void> => {
-    const mid: LatLon = { lat: (from.lat + to.lat) / 2, lon: (from.lon + to.lon) / 2 };
-    const via: LatLon = {
-      lat: mid.lat + (to.lon - from.lon) * 0.12,
-      lon: mid.lon - (to.lat - from.lat) * 0.12,
-    };
+    const via: LatLon = corridorSwingVia(from, to);
     const attempts: { tweak: RouteTweak }[] = [
       { tweak: (tollsOverride ?? avoidTolls) ? { tollFlip: true } : { useHighways0: true } },
       { tweak: { via: [via] } },

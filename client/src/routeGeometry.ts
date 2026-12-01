@@ -462,3 +462,37 @@ export function screenDeltaToMapDelta(
   const sin = Math.sin(rad);
   return { dx: cos * dx - sin * dy, dy: sin * dx + cos * dy };
 }
+
+/** Fraction of the run's span the corridor-swing waypoint sits off
+ *  the straight line — 12% put the Pensacola → Marietta swing point
+ *  on the I-75/I-81 corridor through Knoxville (verified live
+ *  against the routing service 2026-12-01). */
+export const CORRIDOR_SWING_FRAC = 0.12;
+
+/**
+ * Corridor-swing waypoint for long-haul route variants: the
+ * straight-line midpoint of the run pushed perpendicular to the
+ * direction of travel by CORRIDOR_SWING_FRAC of the run's span.
+ * A route pinned through this point lands on the OTHER corridor
+ * than the direct route took — the mechanism the sectioned
+ * long-haul backfill uses to offer a genuinely different option
+ * when the routing service's own alternates are only minor
+ * variants of one corridor (Pensacola → Marietta, 2026-12-01: the
+ * direct plan came back I-85 through Atlanta/Charlotte; the swing
+ * line runs I-65/I-59/I-81 through Birmingham, Chattanooga and
+ * Knoxville).
+ *
+ * `side` 1 (the default) is the historical offset — the left side
+ * of the direction of travel. A return trip runs the mirror image
+ * (its direct route hugs the same physical corridor, which is now
+ * on its left), so callers that find the side-1 swing duplicating
+ * the direct corridor retry with side -1, the reflection of the
+ * side-1 point through the midpoint.
+ */
+export function corridorSwingVia(from: LatLon, to: LatLon, side: 1 | -1 = 1): LatLon {
+  const mid: LatLon = { lat: (from.lat + to.lat) / 2, lon: (from.lon + to.lon) / 2 };
+  return {
+    lat: mid.lat + side * (to.lon - from.lon) * CORRIDOR_SWING_FRAC,
+    lon: mid.lon - side * (to.lat - from.lat) * CORRIDOR_SWING_FRAC,
+  };
+}
