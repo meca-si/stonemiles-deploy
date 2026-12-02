@@ -4522,6 +4522,31 @@ export function App() {
     // needle overlay and the camera can never disagree.
     mapRef.current?.setBearing(b);
   };
+  // Compass tap — ONE writer for both rails' compass buttons (cab
+  // fix, 2026-12-02): the map is rotated → the tap goes north-up
+  // (heading-up off, bearing eased home); the map is north-up →
+  // the tap arms heading-up + follow, and once the truck rolls the
+  // bearing follows the GPS course on its own (selectBearingSource
+  // in mapPrefs.ts: GPS course at ≥3 mph, the phone compass while
+  // stopped when the driver enabled it). The driving rail carries
+  // this button too now — before, the compass lived only on the
+  // planning rail, so a driver whose map sat north-up mid-route
+  // had no on-map way to see the state or change it.
+  const toggleHeadingUp = () => {
+    if (Math.abs(bearingDeltaDeg(0, mapBearingRef.current)) > 0.5) {
+      headingUpRef.current = false;
+      setHeadingUp(false);
+      setMapBearingBoth(0);
+      setBanner("North up — the map stays put and your arrow shows your heading. Tap the compass on the map to go back to heading-up.");
+    } else {
+      headingUpRef.current = true;
+      setHeadingUp(true);
+      followRef.current = true;
+      const p = posRef.current;
+      if (p && mapRef.current) mapRef.current.panTo([p.lat, p.lon]);
+      setBanner("Heading-up on — once you're rolling, the map turns with you and your heading stays at the top.");
+    }
+  };
   // ---- Explore pins: category chips + search -------------------------
   // Explore's chips (Truck Stops · Weigh Stations · Fuel · Parking ·
   // Rest) query OpenStreetMap around the truck (or the destination
@@ -16038,12 +16063,16 @@ export function App() {
             tapping it again puts the sheet away), and — added
             2026-12-02 on the driver's order — End route itself, so
             ending never requires opening the sheet first. Layers /
-            Places / Compass / Center / Zoom stand down until
-            guidance ends — they are planning tools, and the driving
-            face stays clean the way the driver's Apple Maps
-            reference is. */}
+            Places / Center / Zoom stand down until guidance ends —
+            they are planning tools, and the driving face stays
+            clean the way the driver's Apple Maps reference is.
+            (2026-12-02 cab fix: the rail ALSO carries Map style,
+            Full screen, and the Compass now, and both rails cap
+            their height and scroll internally — in landscape the
+            stack can outgrow a short screen, and scrolling the
+            stack beats clipping its bottom buttons.) */}
         {drivingNow && !routeFullView && (
-          <div className="absolute right-2 top-1/2 z-[600] flex -translate-y-1/2 flex-col items-center gap-2.5">
+          <div className="absolute right-2 top-1/2 z-[600] flex max-h-[calc(100%-1rem)] -translate-y-1/2 flex-col items-center gap-2.5 overflow-y-auto py-0.5">
             {/* Map style (cab fix, 2026-12-02): an icon in this
                 stack — the glyph shows the style on the map now
                 (🛣️ streets / 🛰️ satellite / 🗺 hybrid), the words
@@ -16146,6 +16175,28 @@ export function App() {
             >
               <span aria-hidden>⚠️</span>
             </button>
+            {/* Compass (cab fix, 2026-12-02): the needle turns
+                against the camera bearing, so a rotated map is
+                visible at a glance ON the driving face; one tap
+                goes north-up, the next re-arms heading-up. Same
+                writer as the planning rail's compass
+                (toggleHeadingUp). */}
+            <button
+              type="button"
+              aria-label={mapRotated ? `Map is heading-up at ${Math.round(mapBearing)} degrees — tap for north up` : "Map is north up — tap to follow my heading"}
+              aria-pressed={mapRotated}
+              onClick={() => { tapFx(); toggleHeadingUp(); }}
+              className="btn-press flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border)]"
+              style={{ boxShadow: "0 10px 26px rgba(0,0,0,0.55)", backgroundColor: driveSolidBg(driveGlassLevel, "0, 0, 0") }}
+            >
+              <span
+                aria-hidden
+                className="font-condensed text-base font-bold leading-none text-[var(--accent)]"
+                style={{ transform: `rotate(${-mapBearing}deg)`, display: "block" }}
+              >
+                N▲
+              </span>
+            </button>
             <button
               type="button"
               aria-label="End route — stop guidance, voice directions, and rerouting"
@@ -16163,7 +16214,7 @@ export function App() {
             while guidance runs (the driving rail above takes the
             edge); every tool here is a planning-face tool. */}
         {!drivingNow && !routeFullView && (
-        <div className="absolute right-2 top-1/2 z-[600] flex -translate-y-1/2 flex-col items-center gap-2">
+        <div className="absolute right-2 top-1/2 z-[600] flex max-h-[calc(100%-1rem)] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto py-0.5">
           {/* Map style (cab fix, 2026-12-02): same icon as the
               driving rail's — glyph shows the style on the map
               now, picker opens beside the stack. */}
@@ -16218,21 +16269,7 @@ export function App() {
             type="button"
             aria-label={mapRotated ? `Map is heading-up at ${Math.round(mapBearing)} degrees — tap for north up` : "Map is north up — tap to follow my heading"}
             aria-pressed={mapRotated}
-            onClick={() => {
-              if (mapRotated) {
-                headingUpRef.current = false;
-                setHeadingUp(false);
-                setMapBearingBoth(0);
-                setBanner("North up — the map stays put and your arrow shows your heading. Turn “Follow my truck” back on in Drive for heading-up.");
-              } else {
-                headingUpRef.current = true;
-                setHeadingUp(true);
-                followRef.current = true;
-                const p = posRef.current;
-                if (p && mapRef.current) mapRef.current.panTo([p.lat, p.lon]);
-                setBanner("Heading-up on — once you're rolling, the map turns with you and your heading stays at the top.");
-              }
-            }}
+            onClick={() => { tapFx(); toggleHeadingUp(); }}
             className="btn-press flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)]"
             style={{ boxShadow: "0 10px 26px rgba(0,0,0,0.55)", backgroundColor: driveSolidBg(driveGlassLevel, "0, 0, 0") }}
           >
