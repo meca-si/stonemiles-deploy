@@ -9187,65 +9187,6 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPlanNonce, routes, selectedRoute, plannerCandidates, fuelState, appSettings.autoAddStops, permitNavId, destination]);
 
-  // Mid-route suggestion refresh (2026-12-02, stopSuggestions.ts
-  // owns the WHEN): the plan-time pass above figures stops once,
-  // at the shipper. While the driver rolls, their break and rest
-  // clocks burn down — when a deadline enters its warning window
-  // with no planned stop covering it, re-run the planner's own
-  // selection against the road ahead and surface fresh picks on
-  // the Drive card (pending, as always while rolling — the route
-  // is never re-drawn behind a moving driver). The refresh key
-  // throttles re-runs to the retry cadence and to genuinely new
-  // due kinds, so this never spins on every GPS fix.
-  const suggestionRefreshRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!appSettings.autoAddStops || permitNavId != null) return;
-    if (!hasActiveRoute || !destination) return;
-    if (fuelState === "idle" || fuelState === "loading") return;
-    const sel = routes[selectedRoute];
-    if (!sel) return;
-    const plannedKinds = [...autoStops, ...pendingAutoStops].flatMap((s) => s.kinds);
-    const due = dueSuggestionKinds({
-      hos,
-      plannedKinds,
-      remainingMi: Math.max(0, sel.miles - progressMi),
-    });
-    const key = suggestionRefreshKey(due, progressMi);
-    if (!key || suggestionRefreshRef.current === key) return;
-    suggestionRefreshRef.current = key;
-    autoHandledKeyRef.current = "";
-    setAutoPlanNonce((n) => n + 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progressMi, autoStops, pendingAutoStops, fuelState, routes, selectedRoute, destination, appSettings.autoAddStops, permitNavId]);
-
-  // Corridor scan retry (2026-12-02): a fuel scan that "didn't
-  // answer" at plan time used to mean NO stop suggestions for the
-  // whole run — the exact dead end in the driver's Dec 2
-  // screenshot. One automatic retry, 20 seconds later, per route;
-  // if it answers, the planner passes above figure the stops from
-  // it as usual. Still silent after the retry → the chain card
-  // keeps saying so honestly; nothing is invented.
-  const fuelRetryRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (fuelState !== "unavailable" || !hasActiveRoute) return;
-    const sel = routes[selectedRoute];
-    if (!sel || !destination) return;
-    const sig = `${destination.lat.toFixed(4)},${destination.lon.toFixed(4)}|${sel.miles.toFixed(0)}`;
-    if (fuelRetryRef.current === sig) return;
-    fuelRetryRef.current = sig;
-    const reqId = routeReqRef.current;
-    const t = setTimeout(() => {
-      const route = routesRef.current[selectedRoute];
-      if (route && routeReqRef.current === reqId) void loadFuelStops(route, reqId);
-    }, 20_000);
-    return () => clearTimeout(t);
-    // NOTE: hasActiveRoute is read through the closure only — it
-    // is declared just below, and a dep entry would evaluate
-    // before that declaration runs (same discipline as the
-    // apply effect's driveMode read above).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fuelState, routes, selectedRoute, destination]);
-
   // A route counts as running when options are on screen OR a
   // destination is set (routing may still be loading) — that's when
   // the End route buttons show, right next to the GPS controls.
@@ -12163,7 +12104,7 @@ export function App() {
     const iv = setInterval(() => setArrivalNowMs(Date.now()), 500);
     return () => clearInterval(iv);
   }, [arrivalAtMs, arrivalEndCancelled]);
-  const arrivalEnd = arrivalAutoEndState({ arrivedAtMs, nowMs: arrivalNowMs, cancelled: arrivalEndCancelled });
+  const arrivalEnd = arrivalAutoEndState({ arrivedAtMs: arrivalAtMs, nowMs: arrivalNowMs, cancelled: arrivalEndCancelled });
   useEffect(() => {
     if (!arrivalEnd.due) return;
     setArrivalAtMs(null);
@@ -12171,6 +12112,66 @@ export function App() {
     setBanner("🏁 Arrived — the route ended itself. Seal the delivery from Loads when the paperwork's done.");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arrivalEnd.due]);
+
+  // Mid-route suggestion refresh (2026-12-02, stopSuggestions.ts
+  // owns the WHEN): the plan-time pass above figures stops once,
+  // at the shipper. While the driver rolls, their break and rest
+  // clocks burn down — when a deadline enters its warning window
+  // with no planned stop covering it, re-run the planner's own
+  // selection against the road ahead and surface fresh picks on
+  // the Drive card (pending, as always while rolling — the route
+  // is never re-drawn behind a moving driver). The refresh key
+  // throttles re-runs to the retry cadence and to genuinely new
+  // due kinds, so this never spins on every GPS fix.
+  const suggestionRefreshRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!appSettings.autoAddStops || permitNavId != null) return;
+    if (!hasActiveRoute || !destination) return;
+    if (fuelState === "idle" || fuelState === "loading") return;
+    const sel = routes[selectedRoute];
+    if (!sel) return;
+    const plannedKinds = [...autoStops, ...pendingAutoStops].flatMap((s) => s.kinds);
+    const due = dueSuggestionKinds({
+      hos,
+      plannedKinds,
+      remainingMi: Math.max(0, sel.miles - progressMi),
+    });
+    const key = suggestionRefreshKey(due, progressMi);
+    if (!key || suggestionRefreshRef.current === key) return;
+    suggestionRefreshRef.current = key;
+    autoHandledKeyRef.current = "";
+    setAutoPlanNonce((n) => n + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progressMi, autoStops, pendingAutoStops, fuelState, routes, selectedRoute, destination, appSettings.autoAddStops, permitNavId]);
+
+  // Corridor scan retry (2026-12-02): a fuel scan that "didn't
+  // answer" at plan time used to mean NO stop suggestions for the
+  // whole run — the exact dead end in the driver's Dec 2
+  // screenshot. One automatic retry, 20 seconds later, per route;
+  // if it answers, the planner passes above figure the stops from
+  // it as usual. Still silent after the retry → the chain card
+  // keeps saying so honestly; nothing is invented.
+  const fuelRetryRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (fuelState !== "unavailable" || !hasActiveRoute) return;
+    const sel = routes[selectedRoute];
+    if (!sel || !destination) return;
+    const sig = `${destination.lat.toFixed(4)},${destination.lon.toFixed(4)}|${sel.miles.toFixed(0)}`;
+    if (fuelRetryRef.current === sig) return;
+    fuelRetryRef.current = sig;
+    const reqId = routeReqRef.current;
+    const t = setTimeout(() => {
+      const route = routesRef.current[selectedRoute];
+      if (route && routeReqRef.current === reqId) void loadFuelStops(route, reqId);
+    }, 20_000);
+    return () => clearTimeout(t);
+    // NOTE: hasActiveRoute is read through the closure only — it
+    // is declared just below, and a dep entry would evaluate
+    // before that declaration runs (same discipline as the
+    // apply effect's driveMode read above).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fuelState, routes, selectedRoute, destination]);
+
 
   // SEE ROUTE full view — enter/exit. Entering remembers the exact
   // chooser sheet shape he came from and drops follow (the same move
