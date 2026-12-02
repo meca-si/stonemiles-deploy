@@ -998,7 +998,7 @@ const MECA_DEST_INFO: Record<MecaDestId, { label: string; blurb: string }> = {
   detention: { label: "Detention Pay", blurb: "Detention Pay lives on each load's card in the Loads tab — open the load and its Detention Pay tracker is in the details: tap Arrived when you reach the gate and Departed when you leave, and every minute seals into the record. Time past your free-time allowance accrues at your own set rate as an estimate for claims, and the tracker exports a Detention Pay report built from those sealed arrival/departure stamps — the proof a detention invoice needs." },
   documents: { label: "Documents", blurb: "Your documents live in the Document Vault inside the Library, under More → Records — CDL, medical card, and insurance, with renewal reminders. Company paperwork lives in Owner Console → Documents on desktop." },
   chat: { label: "Chat", blurb: "Chat is under More → Chat — company chat, groups, and DMs. On desktop it's Owner Console → Company Chat." },
-  calendar: { label: "Calendar", blurb: "Your Calendar is under More → Calendar — loads, paydays, credential expiries, and home time on one week/month view. Today's strip on the Today tab shows what's next." },
+  calendar: { label: "Calendar", blurb: "Your Calendar is the Calendar button in the bottom dock — loads, paydays, credential expiries, and home time on one week/month view. Today's strip on the Today tab shows what's next, and the More directory's Calendar door lands in the same place." },
   company: { label: "Chat → My company", blurb: "Your company lives in Chat → My company — join with your owner's driver code, or set up your own company there. DRIVER APPLICATIONS: applying as a driver or joining the RUGGS LOGISTICS FAMILY runs through the RUGGS LOGISTICS DISPATCH SUPPORT email, ruggsllc7@gmail.com — the Join a company section shows it as the driver-application / join-the-family contact." },
   milestones_board: { label: "Chat → Milestones Board", blurb: "The Milestones Board sits right under the Chat screen — community posts, rankings, and referral levels." },
   wallet: { label: "Money → Wallet & points", blurb: "Wallet & points live on the Money tab (bottom dock) — SM Points are up top, and the Wallet & $STONER card opens below them (PIN-gated)." },
@@ -3053,7 +3053,7 @@ export function App() {
   // Money are the working tabs; everything else lives under More. The
   // routes/stops/trips/chat/driver values remain as destinations the More
   // tab and in-app links open directly.
-  const [tab, setTab] = useState<"today" | "drive" | "routes" | "stops" | "loads" | "trips" | "chat" | "money" | "more">("today");
+  const [tab, setTab] = useState<"today" | "drive" | "routes" | "stops" | "loads" | "calendar" | "trips" | "chat" | "money" | "more">("today");
   // Today → Open Chat deep link: bumping the nonce tells ChatPanel to
   // open the STONEMILES Open Chat room (the one global room) directly.
   const [chatFocusNonce, setChatFocusNonce] = useState(0);
@@ -3525,10 +3525,14 @@ export function App() {
       document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, delay);
   };
-  // SIMPLIFICATION (Phase 1, 2026-12-02): the one way anything opens
-  // the full calendar. Phase 4 moves the calendar under More; every
-  // caller goes through here so the move is a one-line change.
-  const openFullCalendar = () => { tapFx(); setTab("more"); scrollToAnchor("calendar-panel", 700); };
+  // THE calendar landing: the one way anything opens the full
+  // calendar — the dock's Calendar button, the Today strip's "Full
+  // calendar" button, the More directory's Calendar door and Ask
+  // Meca's calendar answer all land on the Calendar tab. One real
+  // landing, four doors. (The calendar spent a morning inside the
+  // More tab in the 2026-12-02 simplification; x's cab test the
+  // same day put it back on the dock as its own tab.)
+  const openFullCalendar = () => { tapFx(); setTab("calendar"); };
   // SIMPLIFICATION (Phase 2, 2026-12-02): the full HOS log lives in
   // the More door "My hours, log, points & truck" now — the Drive
   // panel's clocks and Today's rings open it in one tap from here.
@@ -18208,6 +18212,21 @@ export function App() {
           </div>
         )}
 
+        {tab === "calendar" && (
+          <div className="animate-rise space-y-3 px-3 py-3">
+            {/* CALENDAR TAB (restored to the dock, x's order
+                2026-12-02 cab test): the full calendar's ONE real
+                landing — the dock button, the Today strip, the
+                More door and Ask Meca all arrive here. */}
+            <div id="calendar-panel" className="scroll-mt-4">
+              <CalendarPanel
+                onOpenCredential={() => { tapFx(); setTab("money"); scrollToAnchor("doc-expiry", 700); }}
+                onOpenLoad={(loadId) => { tapFx(); setFlowLoadId(loadId); }}
+              />
+            </div>
+          </div>
+        )}
+
         {tab === "more" && (
           <div className="animate-rise space-y-2 px-3 py-3">
             {/* MORE — the tool directory: the role desks (when the
@@ -18453,21 +18472,19 @@ export function App() {
                 scrolls. Doors close from their header or the Close row
                 at the bottom of their content. */}
             
-              {/* SIMPLIFICATION (Phase 4, 2026-12-02): the full
-                  Calendar lives here under More — Today's glance
-                  strip covers the day-to-day, and every "full
-                  calendar" jump (strip, workspace door, Ask Meca)
-                  lands on this door via the calendar-panel anchor.
-                  Credential chips still open the credential record
-                  in the Money tab. */}
-              <ExpandRow icon="📅" title={tr("Calendar", "Calendario")} sub={tr("Your week and month — loads, paydays, expiries, home time", "Tu semana y mes — cargas, días de pago, vencimientos, tiempo en casa")} ariaLabel={tr("Open the calendar", "Abrir el calendario")} revealIds={["calendar-panel"]}>
-                <div id="calendar-panel" className="scroll-mt-4">
-                  <CalendarPanel
-                    onOpenCredential={() => { tapFx(); setTab("money"); scrollToAnchor("doc-expiry", 700); }}
-                    onOpenLoad={(loadId) => { tapFx(); setFlowLoadId(loadId); }}
-                  />
-                </div>
-              </ExpandRow>
+              {/* CALENDAR DOOR (2026-12-02 cab fix): the Calendar
+                  is back on the bottom dock as its own tab — this
+                  door is a plain jump to that same tab, NOT a
+                  second copy of the panel. Exactly one real
+                  landing, per the doors contract. */}
+              <button type="button" onClick={() => openFullCalendar()} className="flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface2)] px-4 py-3.5 text-left">
+                <span className="text-2xl" aria-hidden>📅</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-bold">{tr("Calendar", "Calendario")}</span>
+                  <span className="block text-xs text-[var(--dim)]">{tr("Your week and month — loads, paydays, expiries, home time", "Tu semana y mes — cargas, días de pago, vencimientos, tiempo en casa")}</span>
+                </span>
+                <span aria-hidden className="text-[var(--dim)]">›</span>
+              </button>
               {/* SIMPLIFICATION (Phase 3, 2026-12-02): Work — the
                   boards & portals that used to crowd the Loads
                   switcher, as big role-gated doors. Each lands on the
@@ -21981,21 +21998,25 @@ export function App() {
         />
       )}
 
-      {/* Bottom tab bar — one-thumb dock: Today, Drive, Loads, Money,
-          and More for everything else (SIMPLIFICATION, 2026-12-02: five
-          destinations; Calendar lives under More, its glance strip on
-          Today). Every target is at least 56px tall and lives in the
-          bottom half of the screen, glove-friendly. When a
-          sub-destination (Routes, Fuel, Trips, Chat) is open, the More
-          tab carries the highlight — that's where it lives. */}
+      {/* Bottom tab bar — one-thumb dock: Today, Drive, Loads,
+          Calendar, Money, and More for everything else (2026-12-02
+          cab fix: SIX destinations — x overruled the morning's
+          five-button simplification the same day and put Calendar
+          back on the dock; the Today glance strip and the More
+          door still point at the same Calendar tab). Every target
+          is at least 56px tall and lives in the bottom half of the
+          screen, glove-friendly. When a sub-destination (Routes,
+          Fuel, Trips, Chat) is open, the More tab carries the
+          highlight — that's where it lives. */}
       <div className="shrink-0 px-3 pb-3 pt-1 [padding-bottom:calc(0.75rem+env(safe-area-inset-bottom))]">
       <nav className="glass-panel" style={{ borderRadius: 26 }} aria-label="Main">
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {(
             [
               { key: "today" as const, label: tr("Today", "Hoy"), icon: "🏠", active: tab === "today" },
               { key: "drive" as const, label: tr("Drive", "Conducir"), icon: "🧭", active: tab === "drive" },
               { key: "loads" as const, label: tr("Loads", "Cargas"), icon: "📦", active: tab === "loads" },
+              { key: "calendar" as const, label: tr("Calendar", "Calendario"), icon: "📅", active: tab === "calendar" },
               { key: "money" as const, label: tr("Money", "Dinero"), icon: "💰", active: tab === "money" },
               { key: "more" as const, label: tr("More", "Más"), icon: "⋯", active: tab === "more" || tab === "routes" || tab === "stops" || tab === "trips" || tab === "chat" },
             ]
