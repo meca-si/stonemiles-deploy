@@ -84,6 +84,7 @@ export const PAIRS: Record<string, PairEntry> = {
   "More": { pt: "Mais", ru: "Ещё", uk: "Ще" },
   "Routes": { pt: "Rotas", ru: "Маршруты", uk: "Маршрути" },
   "Trips": { pt: "Viagens", ru: "Рейсы", uk: "Рейси" },
+  "Calendar": { pt: "Calendário", ru: "Календарь", uk: "Календар" },
   "Driver": { pt: "Motorista", ru: "Водитель", uk: "Водій" },
   "Settings": { pt: "Ajustes", ru: "Настройки", uk: "Налаштування" },
   "Plans": { pt: "Planos", ru: "Тарифы", uk: "Тарифи" },

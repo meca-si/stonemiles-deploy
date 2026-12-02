@@ -70,6 +70,7 @@ export type ToolDestId =
   | "hours"
   | "safety_academy"
   | "chat"
+  | "calendar"
   | "si_layer"
   | "live_updates"
   | "road_learning"
@@ -406,6 +407,12 @@ export const TOOL_GROUPS: ToolGroup[] = [
         subEn: "Trip sheets — miles by state, pay, sealed proof & export",
         subEs: "Hojas de viaje — millas por estado, pago, prueba sellada y exportación",
         dest: "trips",
+      },
+      {
+        id: "calendar", icon: "📅", en: "Calendar", es: "Calendario",
+        subEn: "Your week and month — loads, paydays, credential expiries, home time",
+        subEs: "Tu semana y mes — cargas, días de pago, vencimientos, tiempo en casa",
+        dest: "calendar",
       },
       {
         id: "ifta", icon: "⛽", en: "IFTA estimator", es: "Estimador IFTA",

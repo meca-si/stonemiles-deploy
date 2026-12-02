@@ -28,12 +28,12 @@ export interface WorkspaceDoor {
    *  strip renders name + tagline; this list is the grouping record
    *  the contract test pins. */
   tools: string[];
-  /** Where the door lands. `dest` names a Meca destination id App's
-   *  goMecaDest already performs (the literal union in App is wider
-   *  than ToolDestId — the calendar tab lives there); `tab` names a
-   *  top-level tab the door opens directly. Exactly one is set. */
-  dest?: string;
-  tab?: "calendar";
+  /** Where the door lands: a Meca destination id App's goMecaDest
+   *  already performs — the same ids the tool directory ships. Every
+   *  door has exactly one. (SIMPLIFICATION, 2026-12-02: the Schedule
+   *  door used to open the calendar TAB directly; the calendar is a
+   *  Meca destination now, landing on the More → Calendar door.) */
+  dest: string;
 }
 
 export const WORKSPACES: WorkspaceDoor[] = [
@@ -78,12 +78,11 @@ export const WORKSPACES: WorkspaceDoor[] = [
     tagEn: "cheapest stops, true cost",
     tagEs: "paradas más baratas, costo real",
     tools: ["Fuel optimizer", "Cheapest stops", "Fuel log", "IFTA", "Fuel-card checks"],
-    // The IFTA + fuel-log home on the Driver tab — the Fuel
+    // The IFTA + fuel-log home in Money → Truck — the Fuel
     // workspace's labelled home (the net-price planner lives on the
     // Drive tab's route, the fuel-card checks inside this section).
-    // The door's reveal opens the Driver-tab row AND the IFTA
-    // Complete section inside it — the eyebrow is that section's
-    // first line.
+    // The door's reveal opens the Money row AND the IFTA Complete
+    // section inside it — the eyebrow is that section's first line.
     dest: "ifta",
   },
   {
@@ -105,7 +104,7 @@ export const WORKSPACES: WorkspaceDoor[] = [
     tagEn: "paperwork, sealed + proven",
     tagEs: "papeleo, sellado y probado",
     tools: ["Paperwork capture (BOL)", "Paperwork-to-pay status", "Sealed records + hash chain", "Records export", "DQF manager", "Credential wallet + alerts"],
-    // The Library — every record in one home, on the Driver tab.
+    // The Library — every record in one home, under More → Records.
     dest: "library",
   },
   {
@@ -128,8 +127,9 @@ export const WORKSPACES: WorkspaceDoor[] = [
     tagEn: "calendar + home time",
     tagEs: "calendario + tiempo en casa",
     tools: ["Driver Calendar", "Home time"],
-    // The Driver Calendar — its own top-level tab.
-    tab: "calendar",
+    // The Calendar — under More → Calendar since the simplification
+    // (2026-12-02); Today's glance strip covers the day-to-day.
+    dest: "calendar",
   },
   {
     id: "team",
@@ -149,7 +149,7 @@ export const WORKSPACES: WorkspaceDoor[] = [
     tagEn: "points for the work",
     tagEs: "puntos por el trabajo",
     tools: ["SM Points", "How to earn points (Lanes 1–3 + Layer 2)", "Wallet + $STONER panel"],
-    // The points lanes / how-to-earn home on the Driver tab (the
+    // The points lanes / how-to-earn home under More → My hours (the
     // in-app wallet / $STONER panel groups here — points convert
     // there). The block lives in the hub's Rewards category; the
     // reveal machinery switches the category before the scroll.

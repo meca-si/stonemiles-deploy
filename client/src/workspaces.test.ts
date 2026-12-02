@@ -4,8 +4,8 @@
 // that stands on its own). Pins: exactly the ten workspaces in the
 // canonical order (the driver's day), the names + taglines verbatim,
 // exactly one real landing per door — a Meca destination id App's
-// goMecaDest performs (the same ids the tool directory ships) or the
-// calendar tab — a non-empty grouping list per door, and the reveal
+// goMecaDest performs (the same ids the tool directory ships) — a
+// non-empty grouping list per door, and the reveal
 // wiring that makes the hub-gated landings actually land (a door
 // whose target lives behind a hub category/section needs the reveal
 // registry to switch that category/section before the scroll).
@@ -54,16 +54,17 @@ describe("ten workspaces — landings", () => {
   test("every door has exactly one landing, and dests are real Meca destinations", () => {
     const knownDests = new Set(ALL_TOOL_ITEMS.map((i) => i.dest).filter(Boolean));
     for (const w of WORKSPACES) {
-      expect((w.dest ? 1 : 0) + (w.tab ? 1 : 0), w.id).toBe(1);
-      if (w.dest) expect(knownDests.has(w.dest as never), `${w.id} → ${w.dest}`).toBe(true);
+      expect(w.dest ? 1 : 0, w.id).toBe(1);
+      expect(knownDests.has(w.dest as never), `${w.id} → ${w.dest}`).toBe(true);
     }
-    // The Schedule door opens the calendar tab itself — the
-    // workspace's home is a top-level tab, not a panel.
-    expect(WORKSPACES.find((w) => w.id === "schedule")?.tab).toBe("calendar");
+    // The Schedule door lands on the calendar destination — since
+    // the simplification (2026-12-02) the full calendar lives under
+    // More → Calendar, reached through goMecaDest like every door.
+    expect(WORKSPACES.find((w) => w.id === "schedule")?.dest).toBe("calendar");
   });
 
   test("no two doors share a landing", () => {
-    const landings = WORKSPACES.map((w) => w.dest ?? `tab:${w.tab}`);
+    const landings = WORKSPACES.map((w) => w.dest);
     expect(new Set(landings).size).toBe(landings.length);
   });
 });
@@ -85,8 +86,9 @@ describe("ten workspaces — hub-gated landings actually land", () => {
   });
 
   test("the Records and Fuel doors' anchors are ExpandRow reveal targets", () => {
-    // library-panel / ifta-panel live in folded rows on the Driver
-    // tab — the rows must register those anchors as reveal ids.
+    // library-panel lives in a folded row under More and ifta-panel
+    // in one on the Money tab — the rows must register those anchors
+    // as reveal ids.
     expect(appSource).toContain('revealIds={["library-panel", "doc-vault", "tax-records", "tax-worksheet"]}');
     expect(appSource).toContain('revealIds={["ifta-panel"]}');
   });
@@ -104,7 +106,7 @@ describe("ten workspaces — hub-gated landings actually land", () => {
   });
 
   test("the Fuel door's reveal also opens the IFTA Complete section", () => {
-    // ifta-panel opens the Driver-tab row, but the Fuel eyebrow is
+    // ifta-panel opens the Money-tab row, but the Fuel eyebrow is
     // the first line inside IftaPanel's own Section fold — the panel
     // must register a reveal opener for the same anchor that opens
     // that Section, and pass the Section controlled open state.
