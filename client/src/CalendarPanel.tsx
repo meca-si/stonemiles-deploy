@@ -22,6 +22,14 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type ApiResponse } from "./api";
+import {
+  DEFAULT_PAYDAY_WEEKDAY,
+  PAYDAY_WEEKDAY_NAMES,
+  mostRecentWeekdayIso,
+  paydayChoiceDefaults,
+  paydayWords,
+  type PayCycleChoice,
+} from "./myPayday";
 
 type CalData = ApiResponse<typeof api, "getCalendar">;
 type CalEvent = CalData["events"][number];
@@ -533,6 +541,9 @@ export function CalendarPanel({ onOpenCredential, onOpenLoad }: { onOpenCredenti
             </div>
           </section>
 
+          {/* My payday — the stated pay cycle, in plain words */}
+          <MyPaydaySection key={JSON.stringify(cal?.settings ?? null)} cal={cal} busy={busy} act={act} />
+
           {/* Add an event — the driver's own layer */}
           <UserEventSection busy={busy} act={act} />
 
@@ -872,6 +883,124 @@ function UserEventForm({
         )}
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// My payday — the stated pay cycle, set in plain words (cab fix,
+// 2026-12-02). The stated cycle is what the server's payday
+// projection reads; until one is set, paydays derive from recorded
+// pay instead. The save rides the existing owner-only fleet
+// settings action, carrying the fleet's dispatch mode + safety
+// window through untouched.
+// ---------------------------------------------------------------------------
+
+function MyPaydaySection({
+  cal,
+  busy,
+  act,
+}: {
+  cal: CalData | undefined;
+  busy: string | null;
+  act: (key: string, fn: () => Promise<{ ok: boolean; error: string | null }>, success: string) => Promise<boolean>;
+}) {
+  const settings = cal?.settings ?? null;
+  const defaults = paydayChoiceDefaults(settings);
+  const [kind, setKind] = useState<PayCycleChoice>(defaults.kind);
+  const [weekday, setWeekday] = useState<number>(defaults.weekday);
+  const [anchorOn, setAnchorOn] = useState<string>(settings?.payAnchorOn ?? mostRecentWeekdayIso(defaults.weekday, Date.now()));
+  if (!cal) return null;
+
+  // A driver in someone else's fleet doesn't set the fleet's
+  // cycle — the desk does. He still gets the answer in plain
+  // words when one is set.
+  if (cal.myRole !== "owner") {
+    if (!settings || settings.payCycleKind === "none") return null;
+    return (
+      <section className={SECTION} aria-label="My payday">
+        <div className="text-xs font-bold uppercase tracking-widest text-[var(--dim)]">My payday</div>
+        <p className="mt-1 text-sm leading-relaxed">
+          💵 Payday lands{" "}
+          <strong>{paydayWords(settings.payCycleKind === "biweekly" ? "biweekly" : "weekly", settings.payWeekday ?? DEFAULT_PAYDAY_WEEKDAY)}</strong>{" "}
+          — set by your fleet. Paydays show on the calendar as expected until the pay is recorded; no amounts ride the calendar.
+        </p>
+      </section>
+    );
+  }
+
+  const cycleBtn = (value: PayCycleChoice, label: string) => (
+    <button
+      key={value}
+      type="button"
+      aria-pressed={kind === value}
+      disabled={busy != null}
+      onClick={() => setKind(value)}
+      className={`btn-press min-h-[56px] flex-1 rounded-xl border px-3 py-3 text-base font-bold ${kind === value ? "border-[var(--accent)] bg-[var(--accent)]/15" : "border-[var(--border)] bg-[var(--surface)]"}`}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <section className={SECTION} aria-label="My payday">
+      <div className="text-xs font-bold uppercase tracking-widest text-[var(--dim)]">My payday</div>
+      <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+        Tell the calendar when payday lands and it marks every payday for you — expected until the pay is recorded, and no amounts ever ride the
+        calendar. Friday + every week comes picked (the usual carrier settlement day) — change it if yours differs.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="How often payday lands">
+        {cycleBtn("weekly", "Every week")}
+        {cycleBtn("biweekly", "Every 2 weeks")}
+        {cycleBtn("none", "No set payday")}
+      </div>
+      {kind !== "none" && (
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Payday weekday">
+          {PAYDAY_WEEKDAY_NAMES.map((name, i) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={weekday === i}
+              disabled={busy != null}
+              onClick={() => setWeekday(i)}
+              className={`btn-press min-h-[56px] rounded-xl border px-3.5 py-3 text-base font-bold ${weekday === i ? "border-[var(--accent)] bg-[var(--accent)]/15" : "border-[var(--border)] bg-[var(--surface)]"}`}
+            >
+              {name.slice(0, 3)}
+            </button>
+          ))}
+        </div>
+      )}
+      {kind === "biweekly" && (
+        <div className="mt-2">
+          <label className="text-sm font-bold text-[var(--dim)]" htmlFor="cal-my-payday-anchor">
+            One payday you already had — the every-2-weeks count starts there
+          </label>
+          <input id="cal-my-payday-anchor" type="date" className={`${INPUT} mt-1 min-h-[52px] text-base`} value={anchorOn} onChange={(e) => setAnchorOn(e.target.value)} />
+        </div>
+      )}
+      <button
+        type="button"
+        disabled={busy != null}
+        className={`${BTN_PRIMARY} mt-3 min-h-[52px] w-full text-base`}
+        onClick={() =>
+          void act(
+            "my-payday",
+            () =>
+              api.setFleetCalendarSettings({
+                dispatchMode: (settings?.dispatchMode ?? "offered") as "assigned" | "offered",
+                safetyWindowHours: settings?.safetyWindowHours ?? 24,
+                payCycleKind: kind,
+                payWeekday: kind === "none" ? null : weekday,
+                payAnchorOn: kind === "biweekly" ? anchorOn || mostRecentWeekdayIso(weekday, Date.now()) : null,
+              }),
+            kind === "none"
+              ? "Saved — no set payday. Paydays on the calendar now come from your recorded pay."
+              : `Saved — payday lands ${paydayWords(kind, weekday)} on your calendar now.`,
+          )
+        }
+      >
+        Save my payday
+      </button>
+    </section>
   );
 }
 
@@ -1446,7 +1575,7 @@ function CalendarSettingsForm({
           <option value="weekly">Weekly</option>
           <option value="biweekly">Every two weeks</option>
         </select>
-        {cycle === "weekly" && (
+        {cycle !== "none" && (
           <select className={INPUT} value={weekday} onChange={(e) => setWeekday(e.target.value)} aria-label="Payday weekday">
             {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d, i) => (
               <option key={d} value={String(i)}>
@@ -1470,7 +1599,12 @@ function CalendarSettingsForm({
                   dispatchMode: mode as "assigned" | "offered",
                   safetyWindowHours: Math.min(168, Math.max(1, Math.floor(Number(hours) || 24))),
                   payCycleKind: cycle as "none" | "weekly" | "biweekly",
-                  payWeekday: cycle === "weekly" ? Number(weekday) : null,
+                  // The server requires the weekday for BOTH stated
+                  // cycles (2026-12-02 fix — this form used to send
+                  // null for every-2-weeks, which the settings
+                  // validation refuses, so a biweekly cycle could
+                  // never be saved from here at all).
+                  payWeekday: cycle === "none" ? null : Number(weekday),
                   payAnchorOn: cycle === "biweekly" && anchorOn ? anchorOn : null,
                 }),
               "Settings saved — sealed on the record, and every calendar in the fleet reads them now.",
