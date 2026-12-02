@@ -212,3 +212,35 @@ describe("computeMoneyOverview", () => {
     expect(o.avgWeeklyNet).toBeNull();
   });
 });
+
+describe("earnings-pie periods", () => {
+  // "Now" = Wednesday Nov 18 2026, noon UTC. Its week starts
+  // Monday Nov 16; its month is November.
+  const now = noon(2026, 10, 18);
+
+  test("week / month / year scope the same recorded paychecks", () => {
+    const entries = [
+      entry({ paidAtMs: noon(2026, 10, 17), gross: 2000, otherDeductions: 500 }), // this week + month
+      entry({ paidAtMs: noon(2026, 10, 3), gross: 1000, federalWithheld: 100 }), // this month, earlier week
+      entry({ paidAtMs: noon(2026, 5, 12), gross: 4000, otherDeductions: 1000 }), // this year, earlier month
+      entry({ paidAtMs: noon(2025, 11, 30), gross: 9999, otherDeductions: 1 }), // last year — never counts
+      entry({ paidAtMs: noon(2026, 10, 17), gross: 7777, isForm: true }), // year-end form — never counts
+    ];
+    const o = computeMoneyOverview(entries, [], now);
+    expect(o.periods.week).toEqual({ gross: 2000, deductions: 500, net: 1500, entryCount: 1 });
+    expect(o.periods.month).toEqual({ gross: 3000, deductions: 600, net: 2400, entryCount: 2 });
+    expect(o.periods.year).toEqual({ gross: 7000, deductions: 1600, net: 5400, entryCount: 3 });
+    // The year window is the ytd block itself, so the pie and the
+    // headline numbers can never disagree.
+    expect(o.periods.year.gross).toBe(o.ytd.gross);
+    expect(o.periods.year.deductions).toBe(o.ytd.deductions);
+    expect(o.periods.year.net).toBe(o.ytd.net);
+  });
+
+  test("a week with no paycheck reads as honest zeros", () => {
+    const o = computeMoneyOverview([entry({ paidAtMs: noon(2026, 5, 12), gross: 4000 })], [], now);
+    expect(o.periods.week).toEqual({ gross: 0, deductions: 0, net: 0, entryCount: 0 });
+    expect(o.periods.month.entryCount).toBe(0);
+    expect(o.periods.year.entryCount).toBe(1);
+  });
+});

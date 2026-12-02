@@ -44,6 +44,7 @@ import {
   maintenanceLogTotal,
   maintenanceStatusFor,
   owedTotals,
+  pieSlices,
   trueRateFor,
   truckSummaryLine,
   type ClaimKind,
@@ -2974,6 +2975,12 @@ export function MoneyOverviewPanel() {
   const maxWeekNet = d ? Math.max(1, ...d.weeks.map((w) => w.net)) : 1;
   const avgPct = d?.avgWeeklyNet != null ? Math.min(100, Math.max(0, (d.avgWeeklyNet / maxWeekNet) * 100)) : null;
   const keptPct = d && d.ytd.gross > 0 ? Math.max(0, Math.min(100, (d.keep.kept / d.ytd.gross) * 100)) : 0;
+  // Earnings pie window (2026-12-02): week / month / year over the
+  // server periods block — the same recorded paychecks as every
+  // other figure in this panel.
+  const [piePeriod, setPiePeriod] = useState<"week" | "month" | "year">("week");
+  const pie = d ? d.periods[piePeriod] : null;
+  const pieParts = pie ? pieSlices([pie.net, pie.deductions]) : [];
   return (
     <Section title={d ? `📊 Money overview — ${d.year}` : "📊 Money overview"} ariaLabel="Money overview — year to date earnings" defaultOpen>
       {q.isLoading && <p className="text-sm text-[var(--dim)]">Reading your Pay Book…</p>}
@@ -3016,6 +3023,90 @@ export function MoneyOverviewPanel() {
               <span className="text-red-300">Taken out {money(d.keep.takenOut)}</span>
             </div>
           </div>
+
+          {/* Earnings pie (2026-12-02, x's ask): gross in the
+              middle, the ring split into what was taken out
+              (deductions) and what the driver kept (net) — the two
+              slices ARE the gross. Week / Month / Year recompute
+              all three figures from the server's periods block,
+              which sums the same recorded paychecks as the rest of
+              this panel; a window with no pay says so in words. */}
+          {pie && (
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--dim)]">Earnings pie</h3>
+                <div className="flex overflow-hidden rounded-full border border-[var(--border)]" role="group" aria-label="Earnings pie period">
+                  {(
+                    [
+                      { key: "week" as const, label: "Week" },
+                      { key: "month" as const, label: "Month" },
+                      { key: "year" as const, label: "Year" },
+                    ]
+                  ).map((k) => (
+                    <button
+                      key={k.key}
+                      type="button"
+                      aria-pressed={piePeriod === k.key}
+                      aria-label={`Earnings pie for this ${k.key}`}
+                      onClick={() => setPiePeriod(k.key)}
+                      className={`min-h-[44px] px-4 py-2 text-sm font-bold ${piePeriod === k.key ? "bg-[var(--accent)] text-black" : "bg-[var(--surface2)]"}`}
+                    >
+                      {k.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {pie.gross > 0 ? (
+                <div className="mt-2 flex flex-wrap items-center gap-4">
+                  <svg
+                    viewBox="0 0 100 100"
+                    className="h-32 w-32 shrink-0"
+                    role="img"
+                    aria-label={`Earnings pie for this ${piePeriod}: gross ${money(pie.gross)}, deductions ${money(pie.deductions)}, net ${money(pie.net)}`}
+                  >
+                    <circle cx="50" cy="50" r="42" fill="none" stroke="var(--surface2)" strokeWidth="14" />
+                    {pieParts.map((s, i) =>
+                      s.fraction > 0 ? (
+                        <circle
+                          key={i}
+                          cx="50"
+                          cy="50"
+                          r="42"
+                          fill="none"
+                          pathLength={100}
+                          stroke={i === 0 ? "var(--ok)" : "#f87171"}
+                          strokeWidth="14"
+                          strokeDasharray={`${s.dash} ${100 - s.dash}`}
+                          strokeDashoffset={s.offset}
+                          transform="rotate(-90 50 50)"
+                        />
+                      ) : null,
+                    )}
+                    <text x="50" y="45" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--dim)">GROSS</text>
+                    <text x="50" y="60" textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--text)">{money(pie.gross)}</text>
+                  </svg>
+                  <ul className="min-w-[180px] flex-1 space-y-1.5 text-sm">
+                    <li className="flex items-baseline justify-between gap-3">
+                      <span className="font-semibold">Gross earnings</span>
+                      <span className="tnum font-bold">{money(pie.gross)}</span>
+                    </li>
+                    <li className="flex items-baseline justify-between gap-3">
+                      <span className="font-semibold"><span aria-hidden className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: "#f87171" }} />Deductions</span>
+                      <span className="tnum font-bold">{money(pie.deductions)} <span className="text-xs font-semibold text-[var(--dim)]">· {Math.round(pieParts[1]!.fraction * 100)}%</span></span>
+                    </li>
+                    <li className="flex items-baseline justify-between gap-3">
+                      <span className="font-semibold"><span aria-hidden className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: "var(--ok)" }} />Net — you kept</span>
+                      <span className="tnum font-bold">{money(pie.net)} <span className="text-xs font-semibold text-[var(--dim)]">· {Math.round(pieParts[0]!.fraction * 100)}%</span></span>
+                    </li>
+                  </ul>
+                </div>
+              ) : (
+                <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
+                  No pay recorded {piePeriod === "week" ? "this week" : piePeriod === "month" ? "this month" : "this year"} yet — record a settlement in your Pay Book and this window's pie fills in.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Real rate per mile over sealed loads. */}
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface2)] p-3">

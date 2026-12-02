@@ -555,3 +555,27 @@ export function breakdownExportText(args: {
   ];
   return lines.join("\n");
 }
+
+// ---------- Earnings pie (Money overview, 2026-12-02) ------------------------
+
+/** One slice of the earnings pie, in SVG stroke terms: the caller
+ *  draws each slice as a circle with pathLength=100, strokeDasharray
+ *  `${dash} ${100 - dash}` and strokeDashoffset `offset`, rotated so
+ *  the first slice starts at the top. Fractions are of the slices'
+ *  own total (for the earnings pie: net + deductions = gross, so the
+ *  fractions are shares of gross). Negative values clamp to zero —
+ *  a pie never draws a negative slice; an all-zero input yields
+ *  all-zero fractions (the panel shows its no-data words instead). */
+export type PieSlice = { fraction: number; dash: number; offset: number };
+
+export function pieSlices(values: readonly number[]): PieSlice[] {
+  const cleaned = values.map((v) => (Number.isFinite(v) && v > 0 ? v : 0));
+  const total = cleaned.reduce((s, v) => s + v, 0);
+  let acc = 0;
+  return cleaned.map((v) => {
+    const fraction = total > 0 ? v / total : 0;
+    const slice = { fraction, dash: fraction * 100, offset: acc === 0 ? 0 : -acc * 100 };
+    acc += fraction;
+    return slice;
+  });
+}

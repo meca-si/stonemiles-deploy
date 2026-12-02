@@ -139,10 +139,26 @@ export interface OverviewWeek {
   hasData: boolean;
 }
 
+/** One window of the earnings pie (2026-12-02): the same
+ *  gross / deductions / net the overview computes for the year,
+ *  scoped to a single window — the current week (Monday-start,
+ *  the overview's own bucketing), the current calendar month,
+ *  or the year to date. Fed only by recorded paychecks. */
+export interface OverviewPeriod {
+  gross: number;
+  deductions: number;
+  /** gross − deductions. */
+  net: number;
+  entryCount: number;
+}
+
 export interface MoneyOverview {
   year: number;
   /** True when at least one paycheck is on file for the year. */
   hasData: boolean;
+  /** The earnings-pie windows; `year` always equals the ytd
+   *  totals, `week` / `month` are the current windows. */
+  periods: { week: OverviewPeriod; month: OverviewPeriod; year: OverviewPeriod };
   ytd: {
     gross: number;
     deductions: number;
@@ -324,10 +340,33 @@ export function computeMoneyOverview(
     }))
     .sort((a, b) => b.amount - a.amount);
 
+  // Earnings-pie windows: the current week (the overview's own
+  // Monday bucketing), the current calendar month, and the year —
+  // summed from the same filtered paychecks as every other figure
+  // here, so the pie can never disagree with the numbers beside it.
+  const periodFor = (inWindow: (ms: number) => boolean): OverviewPeriod => {
+    let g = 0;
+    let d = 0;
+    let n = 0;
+    for (const e of checks) {
+      if (!inWindow(e.paidAtMs)) continue;
+      g += toCents(e.gross);
+      d += toCents(e.federalWithheld) + toCents(e.stateWithheld) + toCents(e.otherDeductions);
+      n += 1;
+    }
+    return { gross: fromCents(g), deductions: fromCents(d), net: fromCents(g - d), entryCount: n };
+  };
+  const periods = {
+    week: periodFor((ms) => weekStartMs(ms) === currentWeek),
+    month: periodFor((ms) => ms >= monthStartMs && ms < Date.UTC(year, nowD.getUTCMonth() + 1, 1)),
+    year: { gross: fromCents(grossC), deductions: fromCents(deductionsC), net: fromCents(netC), entryCount: checks.length },
+  };
+
   const hasData = checks.length > 0;
   return {
     year,
     hasData,
+    periods,
     ytd: {
       gross: fromCents(grossC),
       deductions: fromCents(deductionsC),

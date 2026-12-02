@@ -16,6 +16,7 @@ import {
   maintenanceLogTotal,
   maintenanceStatusFor,
   mostUrgentDoc,
+  pieSlices,
   truckSummaryLine,
   owedTotals,
   trueRateFor,
@@ -246,5 +247,37 @@ describe("maintenance log helpers (migration 0118)", () => {
     expect(
       truckSummaryLine({ truckYear: null, truckMake: "Peterbilt", truckModel: null, truckUnitNumber: null, truckTransmission: null }),
     ).toBe("Peterbilt");
+  });
+});
+
+describe("pieSlices (earnings pie)", () => {
+  test("two slices split by share, offsets accumulate", () => {
+    const s = pieSlices([300, 100]);
+    expect(s[0]).toEqual({ fraction: 0.75, dash: 75, offset: 0 });
+    expect(s[1]).toEqual({ fraction: 0.25, dash: 25, offset: -75 });
+  });
+
+  test("a single slice is the whole pie", () => {
+    expect(pieSlices([50])).toEqual([{ fraction: 1, dash: 100, offset: 0 }]);
+  });
+
+  test("all-zero input → all-zero fractions, no NaN", () => {
+    const s = pieSlices([0, 0]);
+    expect(s).toEqual([
+      { fraction: 0, dash: 0, offset: 0 },
+      { fraction: 0, dash: 0, offset: 0 },
+    ]);
+  });
+
+  test("negative values clamp to zero rather than drawing backwards", () => {
+    const s = pieSlices([-20, 100]);
+    expect(s[0]!.fraction).toBe(0);
+    expect(s[1]!.fraction).toBe(1);
+  });
+
+  test("three slices tile the circle exactly", () => {
+    const s = pieSlices([1, 1, 2]);
+    expect(s.map((x) => x.fraction)).toEqual([0.25, 0.25, 0.5]);
+    expect(s[2]!.offset).toBe(-50);
   });
 });
