@@ -25,7 +25,11 @@ describe("arrivalAutoEndState", () => {
     const s = arrivalAutoEndState({ arrivedAtMs: T0, nowMs: T0 + 5_400, cancelled: false });
     expect(s.pending).toBe(true);
     expect(s.due).toBe(false);
-    expect(s.secondsLeft).toBe(10); // 15s − 5.4s = 9.6s → 10
+    expect(s.secondsLeft).toBe(5); // 10s − 5.4s = 4.6s → 5
+  });
+
+  test("the countdown is x's universal 10-second popup window", () => {
+    expect(ARRIVAL_AUTO_END_MS).toBe(10_000);
   });
 
   test("countdown elapsed → due", () => {

@@ -234,6 +234,8 @@ import { loadPayFigures, paySplitLabel, readStoredTankPct, storeTankPct } from "
 import { buildLoadStopChain, orderViaPoints, type ChainStop } from "./loadStopChain";
 import { selectAutoAddStops, type AutoAddStop } from "./autoAddStops";
 import { arrivalAutoEndState } from "./arrivalEnd";
+import { popupShouldAutoClose } from "./popupTiming";
+import { dueSuggestionKinds, suggestionRefreshKey } from "./stopSuggestions";
 import { parkingFitFor, PARKING_FIT_LABEL } from "./parkingFit";
 import { eldIdentitySections, eldIdentityStamp } from "./eldIdentity";
 import { TruckStopCardSheet } from "./TruckStopCard";
@@ -2111,6 +2113,30 @@ function chainLawForStateName(name: string) {
   return code ? (CHAIN_LAWS[code] ?? null) : null;
 }
 
+/** Universal map-popup rule wiring (popupTiming.ts owns the
+ *  timing; x's standing order 2026-12-02): while `open`, the
+ *  surface puts itself away after the 10-second window; touching
+ *  the surface (call `bump`) restarts the window; the surfaces
+ *  pair this with a tap-away layer so a tap anywhere outside
+ *  closes them at once. `onClose` is read through a ref so the
+ *  interval never re-arms on unrelated renders. */
+function usePopupAutoClose(open: boolean, onClose: () => void): { bump: () => void } {
+  const [sinceMs, setSinceMs] = useState<number | null>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    setSinceMs(open ? Date.now() : null);
+  }, [open ]);
+  useEffect(() => {
+    if (!open || sinceMs == null) return;
+    const iv = setInterval(() => {
+      if (popupShouldAutoClose({ sinceMs, nowMs: Date.now() })) closeRef.current();
+    }, 400);
+    return () => clearInterval(iv);
+  }, [open, sinceMs]);
+  return { bump: () => setSinceMs(Date.now()) };
+}
+
 export function App() {
   const queryClient = useQueryClient();
 
@@ -3978,6 +4004,12 @@ export function App() {
   const [removedAutoStopKeys, setRemovedAutoStopKeys] = useState<string[]>([]);
   const [autoPlanNonce, setAutoPlanNonce] = useState(0);
   const [autoCardDismissed, setAutoCardDismissed] = useState(false);
+  // Suggestion-card collapse (2026-12-02 popup rule): the stop
+  // plan card folds itself to a slim one-line bar after the
+  // universal 10 untouched seconds, so it never sits crowding
+  // the screen — the plan itself is NOT dropped (unlike Dismiss
+  // on a pending plan); one tap on the bar opens it back up.
+  const [autoCardCollapsed, setAutoCardCollapsed] = useState(false);
   const autoStopsRef = useRef<AutoAddStop[]>([]);
   const autoHandledKeyRef = useRef<string>("");
   const autoApplyingRef = useRef(false);
@@ -4319,6 +4351,12 @@ export function App() {
   // with it, and the traffic legend's "flowing" swatch matches it.
   const routeLineColor = mapNight ? "#3ddc84" : "#1a73e8";
   const [showLayers, setShowLayers] = useState(false);
+  // On-map style picker (2026-12-02): the Map style choice also
+  // lives in Layers & display, but x couldn't find it there — a
+  // switcher the driver can't find doesn't exist. A plainly
+  // labelled pill on the map itself opens this small picker; it
+  // follows the universal popup rule like every map overlay.
+  const [mapStylePickerOpen, setMapStylePickerOpen] = useState(false);
   // Phone compass (device orientation): feeds heading-up only while
   // stationary — GPS course wins while moving (selectBearingSource).
   // Listening starts ONLY from the driver's tap in the Layers panel
@@ -4409,6 +4447,20 @@ export function App() {
   const [arrivalAtMs, setArrivalAtMs] = useState<number | null>(null);
   const [arrivalEndCancelled, setArrivalEndCancelled] = useState(false);
   const [arrivalNowMs, setArrivalNowMs] = useState(() => Date.now());
+  // Universal popup rule (popupTiming.ts): the trip sheet, the
+  // Layers panel, and the on-map style picker each put themselves
+  // away after 10 untouched seconds, and each pairs this with a
+  // tap-away layer over the map (rendered with the surfaces).
+  const tripSheetPopup = usePopupAutoClose(tripSheetOpen, () => {
+    setTripSheetOpen(false);
+    setTripReportOpen(false);
+  });
+  const layersPopup = usePopupAutoClose(showLayers, () => setShowLayers(false));
+  const stylePickerPopup = usePopupAutoClose(mapStylePickerOpen, () => setMapStylePickerOpen(false));
+  const autoCardPopup = usePopupAutoClose(
+    (autoStops.length > 0 || pendingAutoStops.length > 0) && !autoCardDismissed && !autoCardCollapsed,
+    () => setAutoCardCollapsed(true),
+  );
   // Driving-face route overview (2026-11-24 restyle): the rail's
   // Overview button fits the whole route once and pauses follow;
   // the same button (now Resume) flies back to the truck and
@@ -9119,6 +9171,7 @@ export function App() {
     if (tripRef.current.active || driveMode) {
       setPendingAutoStops(picks);
       setAutoCardDismissed(false);
+      setAutoCardCollapsed(false);
       setBanner(
         `🧭 Stop plan ready while you roll: ${picks.map(describeAutoStop).join(" · ")}. Nothing was changed — tap Add on the Drive card to put ${picks.length === 1 ? "it" : "them"} on your route, or leave the route as it is.`,
       );
@@ -9133,6 +9186,65 @@ export function App() {
     // the closure then sees the current value.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPlanNonce, routes, selectedRoute, plannerCandidates, fuelState, appSettings.autoAddStops, permitNavId, destination]);
+
+  // Mid-route suggestion refresh (2026-12-02, stopSuggestions.ts
+  // owns the WHEN): the plan-time pass above figures stops once,
+  // at the shipper. While the driver rolls, their break and rest
+  // clocks burn down — when a deadline enters its warning window
+  // with no planned stop covering it, re-run the planner's own
+  // selection against the road ahead and surface fresh picks on
+  // the Drive card (pending, as always while rolling — the route
+  // is never re-drawn behind a moving driver). The refresh key
+  // throttles re-runs to the retry cadence and to genuinely new
+  // due kinds, so this never spins on every GPS fix.
+  const suggestionRefreshRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!appSettings.autoAddStops || permitNavId != null) return;
+    if (!hasActiveRoute || !destination) return;
+    if (fuelState === "idle" || fuelState === "loading") return;
+    const sel = routes[selectedRoute];
+    if (!sel) return;
+    const plannedKinds = [...autoStops, ...pendingAutoStops].flatMap((s) => s.kinds);
+    const due = dueSuggestionKinds({
+      hos,
+      plannedKinds,
+      remainingMi: Math.max(0, sel.miles - progressMi),
+    });
+    const key = suggestionRefreshKey(due, progressMi);
+    if (!key || suggestionRefreshRef.current === key) return;
+    suggestionRefreshRef.current = key;
+    autoHandledKeyRef.current = "";
+    setAutoPlanNonce((n) => n + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progressMi, autoStops, pendingAutoStops, fuelState, routes, selectedRoute, destination, appSettings.autoAddStops, permitNavId]);
+
+  // Corridor scan retry (2026-12-02): a fuel scan that "didn't
+  // answer" at plan time used to mean NO stop suggestions for the
+  // whole run — the exact dead end in the driver's Dec 2
+  // screenshot. One automatic retry, 20 seconds later, per route;
+  // if it answers, the planner passes above figure the stops from
+  // it as usual. Still silent after the retry → the chain card
+  // keeps saying so honestly; nothing is invented.
+  const fuelRetryRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (fuelState !== "unavailable" || !hasActiveRoute) return;
+    const sel = routes[selectedRoute];
+    if (!sel || !destination) return;
+    const sig = `${destination.lat.toFixed(4)},${destination.lon.toFixed(4)}|${sel.miles.toFixed(0)}`;
+    if (fuelRetryRef.current === sig) return;
+    fuelRetryRef.current = sig;
+    const reqId = routeReqRef.current;
+    const t = setTimeout(() => {
+      const route = routesRef.current[selectedRoute];
+      if (route && routeReqRef.current === reqId) void loadFuelStops(route, reqId);
+    }, 20_000);
+    return () => clearTimeout(t);
+    // NOTE: hasActiveRoute is read through the closure only — it
+    // is declared just below, and a dep entry would evaluate
+    // before that declaration runs (same discipline as the
+    // apply effect's driveMode read above).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fuelState, routes, selectedRoute, destination]);
 
   // A route counts as running when options are on screen OR a
   // destination is set (routing may still be loading) — that's when
@@ -14740,9 +14852,21 @@ export function App() {
           the route, each with its one-tap Remove; picks computed
           while rolling sit here as PENDING until the driver taps Add
           — the route is never re-drawn behind a moving driver. */}
-      {tab === "drive" && !autoCardDismissed && (autoStops.length > 0 || pendingAutoStops.length > 0) && (
+      {tab === "drive" && !autoCardDismissed && autoCardCollapsed && (autoStops.length > 0 || pendingAutoStops.length > 0) && (
         <div className="shrink-0 px-3 pt-2">
-          <div className="glass-pill animate-rise rounded-2xl px-4 py-3 text-sm text-sky-100" role="status">
+          <button
+            type="button"
+            className="btn-press glass-pill flex min-h-[52px] w-full items-center rounded-2xl px-4 py-2 text-left text-sm font-bold text-sky-100"
+            aria-label="Stop plan — tap to see the suggested stops"
+            onClick={() => { tapFx(); setAutoCardCollapsed(false); }}
+          >
+            🧭 Stop plan — tap to see {pendingAutoStops.length > 0 ? "the suggested stops" : "your stops"}
+          </button>
+        </div>
+      )}
+      {tab === "drive" && !autoCardDismissed && !autoCardCollapsed && (autoStops.length > 0 || pendingAutoStops.length > 0) && (
+        <div className="shrink-0 px-3 pt-2">
+          <div className="glass-pill animate-rise rounded-2xl px-4 py-3 text-sm text-sky-100" role="status" onPointerDown={autoCardPopup.bump}>
             <div className="flex items-center gap-2">
               <span className="min-w-0 flex-1 font-bold">
                 {pendingAutoStops.length > 0
@@ -15613,7 +15737,7 @@ export function App() {
               style={{ bottom: "calc(0.5rem + var(--map-bottom-reserve))" }}
             >
               {tripSheetOpen && (
-                <div className="glass-panel animate-sheet mb-2 max-h-[58dvh] overflow-y-auto px-3 py-3" role="group" aria-label="Trip sheet">
+                <div className="glass-panel animate-sheet mb-2 max-h-[58dvh] overflow-y-auto px-3 py-3" role="group" aria-label="Trip sheet" onPointerDown={tripSheetPopup.bump}>
                   {/* One-tap close (2026-12-02 declutter): the sheet
                       covers the map while it's up, so its close is a
                       labelled button at the top — not only the grab
@@ -15865,6 +15989,106 @@ export function App() {
               <span>Radar unavailable — no overlay shown</span>
             ) : (
               <span>Checking radar…</span>
+            )}
+          </div>
+        )}
+        {/* Tap-away layer (universal popup rule, 2026-12-02): while
+            any sheet/panel/picker is up over the map, a tap on the
+            map itself puts it away at once — no hunting for a close
+            button. Priority: the topmost surface closes first.
+            Tapping away from the ARRIVAL card means "keep my
+            route" (it cancels the auto-end countdown) — dismissing
+            a popup never causes an irreversible action. The layer
+            sits at z-550: below every panel and rail (z-600+), so
+            the panels' own buttons stay tappable. */}
+        {(tripSheetOpen || showLayers || mapStylePickerOpen || arrivalEnd.pending) && !routeFullView && (
+          <div
+            aria-hidden
+            className="absolute inset-0 z-[550]"
+            onClick={() => {
+              if (mapStylePickerOpen) setMapStylePickerOpen(false);
+              else if (showLayers) setShowLayers(false);
+              else if (tripSheetOpen) { setTripSheetOpen(false); setTripReportOpen(false); }
+              else if (arrivalEnd.pending) setArrivalEndCancelled(true);
+            }}
+          />
+        )}
+        {/* MAP STYLE pill (2026-12-02): x could not find the map
+            style / terrain switch — it lived only inside Layers &
+            display. Now it sits ON the map, plainly labelled in
+            words, one big tap target, on both the planning and
+            driving faces. It opens a small picker with the three
+            styles this map already supports (mapPrefs.ts:
+            streets / satellite / hybrid) in plain words. */}
+        {!routeFullView && (
+          <div className="absolute left-2 top-1/2 z-[600] -translate-y-1/2">
+            <button
+              type="button"
+              aria-expanded={mapStylePickerOpen}
+              aria-label={`Map style — the map is showing ${mapStyle === "satellite" ? "Satellite" : mapStyle === "hybrid" ? "Hybrid" : "Streets"}. Tap to change how the map looks.`}
+              onClick={() => { tapFx(); setMapStylePickerOpen((v) => !v); }}
+              className="btn-press flex min-h-[64px] flex-col items-start justify-center rounded-2xl border border-[var(--border)] px-4 py-2 text-left text-neutral-200"
+              style={{ boxShadow: "0 10px 26px rgba(0,0,0,0.55)", backgroundColor: driveSolidBg(driveGlassLevel, "0, 0, 0") }}
+            >
+              <span className="text-base font-bold leading-tight">🗺 Map style</span>
+              <span className="text-sm font-semibold leading-tight text-[var(--dim)]">
+                {mapStyle === "satellite" ? "Satellite" : mapStyle === "hybrid" ? "Hybrid" : "Streets"}
+              </span>
+            </button>
+          </div>
+        )}
+        {mapStylePickerOpen && !routeFullView && (
+          <div
+            className="glass-panel animate-sheet absolute left-2 top-1/2 z-[610] w-[min(300px,calc(100vw-1rem))] -translate-y-1/2 p-3.5"
+            role="dialog"
+            aria-label="Choose how the map looks"
+            onPointerDown={stylePickerPopup.bump}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-base font-bold">Map style — tap one</span>
+              <button
+                type="button"
+                className="btn-press rounded-full border border-[var(--border)] bg-[var(--surface2)] px-3.5 py-1.5 text-sm font-bold"
+                aria-label="Close the map style picker"
+                onClick={() => setMapStylePickerOpen(false)}
+              >
+                ✕ Close
+              </button>
+            </div>
+            <div className="mt-2 space-y-2">
+              {(
+                [
+                  { key: "streets" as const, label: "Streets", blurb: "The regular map" },
+                  { key: "satellite" as const, label: "Satellite", blurb: "Photos from above" },
+                  { key: "hybrid" as const, label: "Hybrid", blurb: "Photos with road names on top" },
+                ]
+              ).map((s) => {
+                const unavailable = s.key !== "streets" && !mapPrefs.enhancedMap;
+                const current = mapStyle === s.key;
+                return (
+                  <button
+                    key={s.key}
+                    type="button"
+                    disabled={unavailable}
+                    aria-pressed={current}
+                    aria-label={unavailable ? `${s.label} map style — turned off in Settings` : `${s.label} map style${current ? " — showing now" : ""}`}
+                    onClick={() => { tapFx(); updateAppSettings({ mapBaseStyle: s.key }); setMapStylePickerOpen(false); }}
+                    className={`btn-press flex min-h-[64px] w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left disabled:opacity-50 ${
+                      current ? "border-[var(--accent)] bg-[var(--accent)]/15" : "border-[var(--border)] bg-[var(--surface2)]"
+                    }`}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-lg font-bold leading-tight">{s.label}{current ? " ✓" : ""}</span>
+                      <span className="block text-sm font-semibold text-[var(--dim)]">{unavailable ? "Turned off in Settings" : s.blurb}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {!mapPrefs.enhancedMap && (
+              <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
+                Satellite and Hybrid are part of Enhanced map view, which is off. Turn it on in Settings → Appearance and they work right here.
+              </p>
             )}
           </div>
         )}
@@ -16186,6 +16410,7 @@ export function App() {
             className="glass-panel animate-sheet absolute right-2 top-12 z-[600] max-h-[calc(100%-4rem)] w-[min(320px,calc(100vw-1rem))] overflow-y-auto p-3.5"
             role="dialog"
             aria-label="Layers and display settings"
+            onPointerDown={layersPopup.bump}
           >
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="font-condensed text-xl font-semibold">Layers &amp; display</h2>

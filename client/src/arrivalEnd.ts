@@ -16,9 +16,13 @@
 // selection.
 
 /** How long the arrival card counts down before the route ends
- *  itself. Long enough to read and tap Keep route at a stop,
- *  short enough that a finished run doesn't sit routing forever. */
-export const ARRIVAL_AUTO_END_MS = 15_000;
+ *  itself: x's universal map-popup window (10 seconds — every
+ *  popup over the GPS map puts itself away in 10s). The card is
+ *  on screen for exactly that window, counting down visibly, and
+ *  the route ends as it closes; tapping away from the card is
+ *  the driver's Keep-route tap (dismissing a popup never causes
+ *  an irreversible action). */
+export const ARRIVAL_AUTO_END_MS = 10_000;
 
 export type ArrivalAutoEndState = {
   /** Guidance has reported arrival and the driver hasn't cancelled. */
