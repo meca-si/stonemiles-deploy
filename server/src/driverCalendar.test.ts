@@ -11,7 +11,9 @@ import {
   credentialCalendarMarkers,
   declineCutoffMs,
   dispatchModeOf,
+  derivePaydayCadence,
   paydayState,
+  projectDerivedPaydays,
   projectPaydays,
   reassignmentTargetOk,
   requestNeedsApproval,
@@ -139,6 +141,56 @@ describe("paydays", () => {
     expect(paydayState(payday, [])).toBe("expected");
     expect(paydayState(payday, [Date.UTC(2026, 10, 20, 15, 30)])).toBe("paid");
     expect(paydayState(payday, [Date.UTC(2026, 10, 21)])).toBe("expected");
+  });
+
+  describe("derived from recorded pay (no stated cycle)", () => {
+    const fri = (d: number) => Date.UTC(2026, 10, d); // Fridays in Nov 2026: 6, 13, 20, 27
+
+    test("no recorded pay → no cadence, no paydays", () => {
+      expect(derivePaydayCadence([])).toBeNull();
+      expect(projectDerivedPaydays([], from, to)).toEqual([]);
+    });
+
+    test("a single recorded payment shows as its own payday but projects nothing", () => {
+      expect(derivePaydayCadence([fri(13)])).toBeNull();
+      expect(projectDerivedPaydays([fri(13)], from, to)).toEqual([fri(13)]);
+    });
+
+    test("weekly spacing derives a weekly cadence and projects both ways", () => {
+      const recorded = [fri(6) + 15 * HOUR, fri(13) + 9 * HOUR]; // paid Fridays, mid-day stamps
+      const cadence = derivePaydayCadence(recorded);
+      expect(cadence?.kind).toBe("weekly");
+      expect(cadence?.anchorDayMs).toBe(fri(13));
+      expect(projectDerivedPaydays(recorded, from, to)).toEqual([fri(6), fri(13), fri(20), fri(27)]);
+    });
+
+    test("biweekly spacing derives a biweekly cadence", () => {
+      const recorded = [fri(6), fri(20)];
+      expect(derivePaydayCadence(recorded)?.kind).toBe("biweekly");
+      expect(projectDerivedPaydays(recorded, from, Date.UTC(2026, 11, 31))).toEqual([
+        fri(6),
+        fri(20),
+        Date.UTC(2026, 11, 4),
+        Date.UTC(2026, 11, 18),
+      ]);
+    });
+
+    test("irregular spacing derives nothing — recorded dates still show, no projection", () => {
+      const recorded = [Date.UTC(2026, 10, 3), Date.UTC(2026, 10, 24)]; // 21 days apart
+      expect(derivePaydayCadence(recorded)).toBeNull();
+      expect(projectDerivedPaydays(recorded, from, to)).toEqual(recorded);
+    });
+
+    test("same-day duplicate stamps count once", () => {
+      const recorded = [fri(6) + HOUR, fri(6) + 5 * HOUR, fri(13)];
+      expect(derivePaydayCadence(recorded)?.kind).toBe("weekly");
+      expect(projectDerivedPaydays(recorded, from, to)).toEqual([fri(6), fri(13), fri(20), fri(27)]);
+    });
+
+    test("recorded dates outside the window stay out", () => {
+      const recorded = [Date.UTC(2026, 9, 20), fri(6)]; // 17 days apart — no cadence to project
+      expect(projectDerivedPaydays(recorded, from, to)).toEqual([fri(6)]);
+    });
   });
 });
 

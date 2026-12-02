@@ -590,6 +590,7 @@ import {
   declineCutoffMs,
   dispatchModeOf,
   paydayState,
+  projectDerivedPaydays,
   projectPaydays,
   reassignmentTargetOk,
   requestNeedsApproval,
@@ -53685,22 +53686,41 @@ export const Actions = {
             }
           }
         }
-        if (anchorMs != null && inWindow(anchorMs)) {
-          events.push({
-            kind: "load",
-            at: new Date(anchorMs).toISOString(),
-            endAt: deliveryMs != null && pickupMs != null ? new Date(deliveryMs).toISOString() : null,
-            title: boardLaneOf(row),
-            detail: row.referenceNumber ? `Ref ${row.referenceNumber}` : null,
-            boardLoadId: row.id,
-            loadId: row.loadId ?? null,
-            state: row.status === "assigned" ? "offered" : locked ? "locked" : "committed",
-            credentialKey: null,
-            requestId: null,
-            eventId: null,
-            eventType: null,
-            locked,
-          });
+        if (anchorMs != null) {
+          // Pickup and delivery are their OWN calendar entries
+          // (2026-12-02: "calendar should automatically add each
+          // load pu to drop") — the same split hand-built loads
+          // already got on 2026-11-24. A board load used to land
+          // as one span anchored at pickup; now each appointment
+          // shows on its own day, titled like the hand loads'.
+          // Only the appointments on file appear — a load with
+          // neither keeps the single claimed-at anchor rather
+          // than inventing times. Cancelled/released rows never
+          // reach this loop (the query binds assigned/taken only),
+          // and edits re-derive on the next read, so the entries
+          // track the load with no stored copies to go stale.
+          const stops: { atMs: number; title: string }[] = [];
+          if (pickupMs != null) stops.push({ atMs: pickupMs, title: `Pickup — ${boardLaneOf(row)}` });
+          if (deliveryMs != null) stops.push({ atMs: deliveryMs, title: `Delivery — ${boardLaneOf(row)}` });
+          if (stops.length === 0) stops.push({ atMs: anchorMs, title: boardLaneOf(row) });
+          for (const s of stops) {
+            if (!inWindow(s.atMs)) continue;
+            events.push({
+              kind: "load",
+              at: new Date(s.atMs).toISOString(),
+              endAt: null,
+              title: s.title,
+              detail: row.referenceNumber ? `Ref ${row.referenceNumber}` : null,
+              boardLoadId: row.id,
+              loadId: row.loadId ?? null,
+              state: row.status === "assigned" ? "offered" : locked ? "locked" : "committed",
+              credentialKey: null,
+              requestId: null,
+              eventId: null,
+              eventType: null,
+              locked,
+            });
+          }
         }
       }
 
@@ -53855,31 +53875,48 @@ export const Actions = {
         });
       }
 
-      // Paydays from my fleet's stated cycle — "expected" until a
-      // recorded payment covers the date. No amounts, ever.
-      if (mine && settings) {
+      // Paydays — "expected" until a recorded payment covers the
+      // date. No amounts, ever. The fleet's stated cycle rules
+      // when one is set; with NO stated cycle, paydays derive
+      // from the driver's own recorded pay instead (2026-12-02:
+      // "every payday should be automatically on calendar") —
+      // recorded dates are paydays outright, and a regular
+      // weekly/biweekly spacing in the record projects the rest
+      // (driverCalendar.projectDerivedPaydays; irregular records
+      // project nothing rather than guessing).
+      {
         const paidDays: number[] = [];
-        const deliveries = await db
-          .select()
-          .from(schema.payStubDeliveries)
-          .where(
-            and(
-              eq(schema.payStubDeliveries.companyId, mine.company.id),
-              eq(schema.payStubDeliveries.recipientUsername, me),
-              eq(schema.payStubDeliveries.status, "accepted"),
-            ),
-          );
-        for (const d of deliveries) paidDays.push(d.paidAt.getTime());
+        if (mine) {
+          const deliveries = await db
+            .select()
+            .from(schema.payStubDeliveries)
+            .where(
+              and(
+                eq(schema.payStubDeliveries.companyId, mine.company.id),
+                eq(schema.payStubDeliveries.recipientUsername, me),
+                eq(schema.payStubDeliveries.status, "accepted"),
+              ),
+            );
+          for (const d of deliveries) paidDays.push(d.paidAt.getTime());
+        }
         const entries = await db.select().from(schema.payEntries).where(eq(schema.payEntries.username, me));
         for (const e of entries) paidDays.push(e.paidAt.getTime());
-        for (const paydayMs of projectPaydays(settings, fromMs, toMs)) {
+        const stated = settings ? projectPaydays(settings, fromMs, toMs) : [];
+        const derived = stated.length === 0 ? projectDerivedPaydays(paidDays, fromMs, toMs) : [];
+        const fromCycle = stated.length > 0;
+        for (const paydayMs of fromCycle ? stated : derived) {
           const state = paydayState(paydayMs, paidDays);
           events.push({
             kind: "payday",
             at: new Date(paydayMs).toISOString(),
             endAt: null,
             title: state === "paid" ? "Payday — paid" : "Payday — expected",
-            detail: state === "paid" ? "A recorded payment covers this payday." : "From your fleet's pay cycle — expected until the payment is recorded.",
+            detail:
+              state === "paid"
+                ? "A recorded payment covers this payday."
+                : fromCycle
+                  ? "From your fleet's pay cycle — expected until the payment is recorded."
+                  : "From the rhythm of your recorded pay — expected until the payment is recorded.",
             boardLoadId: null,
             loadId: null,
             state,
@@ -54230,18 +54267,29 @@ export const Actions = {
           const pickupMs = row.pickupApptAt ? row.pickupApptAt.getTime() : null;
           const deliveryMs = row.deliveryApptAt ? row.deliveryApptAt.getTime() : null;
           const anchorMs = pickupMs ?? deliveryMs ?? (row.claimedAt ? row.claimedAt.getTime() : null);
-          if (anchorMs == null || !inWindow(anchorMs)) continue;
+          if (anchorMs == null) continue;
           const locked = withinSafetyWindow(now, pickupMs, windowHours);
-          evts.push({
-            kind: "load",
-            at: new Date(anchorMs).toISOString(),
-            endAt: deliveryMs != null && pickupMs != null ? new Date(deliveryMs).toISOString() : null,
-            title: boardLaneOf(row),
-            detail: row.referenceNumber ? `Ref ${row.referenceNumber}` : null,
-            boardLoadId: row.id,
-            state: row.status === "assigned" ? "offered" : locked ? "locked" : "committed",
-            locked,
-          });
+          // Same pickup/delivery split as the driver's own
+          // calendar (2026-12-02): each appointment is its own
+          // grid entry; the claimed-at anchor remains only when
+          // the load carries no appointments at all.
+          const gridStops: { atMs: number; title: string }[] = [];
+          if (pickupMs != null) gridStops.push({ atMs: pickupMs, title: `Pickup — ${boardLaneOf(row)}` });
+          if (deliveryMs != null) gridStops.push({ atMs: deliveryMs, title: `Delivery — ${boardLaneOf(row)}` });
+          if (gridStops.length === 0) gridStops.push({ atMs: anchorMs, title: boardLaneOf(row) });
+          for (const s of gridStops) {
+            if (!inWindow(s.atMs)) continue;
+            evts.push({
+              kind: "load",
+              at: new Date(s.atMs).toISOString(),
+              endAt: null,
+              title: s.title,
+              detail: row.referenceNumber ? `Ref ${row.referenceNumber}` : null,
+              boardLoadId: row.id,
+              state: row.status === "assigned" ? "offered" : locked ? "locked" : "committed",
+              locked,
+            });
+          }
         }
         for (const r of companyRequests) {
           if (r.driverUsername !== driver.username) continue;

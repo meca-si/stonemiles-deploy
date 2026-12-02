@@ -281,6 +281,68 @@ export function paydayState(paydayMs: number, recordedPaidDayStartsMs: readonly 
 }
 
 // ---------------------------------------------------------------------------
+// Paydays with NO stated cycle — derived from the driver's own
+// recorded pay (2026-12-02 automation pass: "every payday should
+// be automatically on calendar"). A fleet that never stated a
+// cycle used to get NO paydays at all, however much pay was on
+// record. The derivation is conservative and reads only recorded
+// facts: every recorded payment date inside the window IS a
+// payday (paid), and a projection is added ONLY when the two
+// most recent recorded paydays are spaced like a real cycle
+// (6–8 days → weekly, 13–15 days → biweekly), projected from the
+// most recent one. Anything else — a single payment, irregular
+// spacing — projects nothing rather than guessing a payday the
+// driver can't count on.
+// ---------------------------------------------------------------------------
+
+export type DerivedPaydayCadence = {
+  kind: "weekly" | "biweekly";
+  stepMs: number;
+  /** UTC day-start of the most recent recorded payday — the
+   *  anchor the projection steps from. */
+  anchorDayMs: number;
+};
+
+/** The cadence in the driver's recorded pay, or null when the
+ *  record doesn't show one. Reads the gap between the two most
+ *  recent DISTINCT recorded pay dates. */
+export function derivePaydayCadence(recordedMs: readonly number[]): DerivedPaydayCadence | null {
+  const days = [...new Set(recordedMs.filter((ms) => Number.isFinite(ms)).map((ms) => utcDayStart(ms)))].sort(
+    (a, b) => a - b,
+  );
+  if (days.length < 2) return null;
+  const last = days[days.length - 1]!;
+  const prev = days[days.length - 2]!;
+  const gapDays = Math.round((last - prev) / DAY_MS);
+  if (gapDays >= 6 && gapDays <= 8) return { kind: "weekly", stepMs: 7 * DAY_MS, anchorDayMs: last };
+  if (gapDays >= 13 && gapDays <= 15) return { kind: "biweekly", stepMs: 14 * DAY_MS, anchorDayMs: last };
+  return null;
+}
+
+/** Every payday (UTC day-start ms) the recorded pay supports
+ *  inside [fromMs, toMs]: the recorded dates themselves, plus —
+ *  when a cadence derives — its projections stepping forward AND
+ *  back from the anchor (a window can sit before the latest
+ *  payment). Sorted, deduped. */
+export function projectDerivedPaydays(recordedMs: readonly number[], fromMs: number, toMs: number): number[] {
+  const out = new Set<number>();
+  for (const ms of recordedMs) {
+    if (!Number.isFinite(ms)) continue;
+    const day = utcDayStart(ms);
+    if (day >= utcDayStart(fromMs) && day < toMs) out.add(day);
+  }
+  const cadence = derivePaydayCadence(recordedMs);
+  if (cadence) {
+    const fromDay = utcDayStart(fromMs);
+    const kMin = Math.ceil((fromDay - cadence.anchorDayMs) / cadence.stepMs);
+    for (let t = cadence.anchorDayMs + kMin * cadence.stepMs; t < toMs; t += cadence.stepMs) {
+      if (t >= fromDay) out.add(t);
+    }
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+// ---------------------------------------------------------------------------
 // Credential markers — expiry day + the 60/30/7 warning ladder,
 // derived from the SAME statuses the credential alerts use (rule f).
 // ---------------------------------------------------------------------------
