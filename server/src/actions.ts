@@ -54035,7 +54035,11 @@ export const Actions = {
     request: z.object({
       id: z.number().int().positive().nullable(),
       title: z.string().max(200),
-      type: z.enum(["home_time", "appointment", "personal", "maintenance", "other"]),
+      // "payday" joined the set 2026-12-02 (cab fix): the Add-my-
+      // own form's four plain-word categories are Home time /
+      // Doctor visit / Payday / Other — payday is the driver's own
+      // reminder entry, distinct from the projected payday markers.
+      type: z.enum(["home_time", "appointment", "personal", "maintenance", "other", "payday"]),
       startsAtIso: z.string().min(10).max(40),
       endsAtIso: z.string().min(10).max(40),
       note: z.string().max(500).nullable().default(null),
@@ -54242,6 +54246,19 @@ export const Actions = {
         .select()
         .from(schema.payStubDeliveries)
         .where(and(eq(schema.payStubDeliveries.companyId, mine.company.id), eq(schema.payStubDeliveries.status, "accepted")));
+      // NOTE (2026-12-02 cab fix): the drivers' own calendar
+      // ENTRIES (calendarEvents) deliberately do NOT ride this
+      // grid. That table is profile-scoped — ctx.db filters it to
+      // the caller's own profile (host/ctx scopedDb; the
+      // driver-data privacy law: an entry leaves the driver's
+      // scope only as a sanctioned share-up copy). What the desk
+      // sees for planning is the home-time REQUEST flow in the
+      // per-driver loop above (offDutyRequests are company-scoped
+      // by design): a driver
+      // asking for home time — doctor visit included, it's a
+      // reason on the request — lands here as off_duty_pending
+      // until the desk decides. Personal Payday/Other entries stay
+      // personal, on the driver's calendar only.
       const driverPayloads: {
         username: string;
         role: string;

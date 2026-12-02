@@ -39,6 +39,11 @@
 //       calendar.
 //   (k) RATE LAW: seeded rate / pay figures never appear in any
 //       calendar payload.
+//   (l) add-my-own (2026-12-02): the Payday category saves as its
+//       own event type on the driver's calendar — and stays
+//       personal (profile-scoped; the desk's grid never carries
+//       personal entries — the desk plans around the home-time
+//       REQUEST flow, where a doctor visit is a reason).
 //
 // Hermetic: STONEMILES_DB / STONEMILES_BLOBS point into a temp
 // dir before host/ctx is imported. Every driver who binds loads
@@ -597,5 +602,31 @@ describe("driver calendar flow", () => {
     const grid = await Actions.getFleetCalendar.handler(ownerCtx, windowArgs as never);
     expect(JSON.stringify(grid)).not.toContain("4321");
     expect(JSON.stringify(grid)).not.toContain("7777");
+  });
+
+  test("(l) add-my-own: a payday entry saves as its own type on the driver's calendar — and stays personal", async () => {
+    const saved = await Actions.saveCalendarEvent.handler(aCtx, {
+      id: null,
+      title: "Payday — settlement day",
+      type: "payday",
+      startsAtIso: isoAt(5 * DAY),
+      endsAtIso: isoAt(5 * DAY + 2 * HOUR),
+      note: null,
+    } as never);
+    expect(saved.ok).toBe(true);
+
+    // His own calendar carries it, with the new type.
+    const cal = await Actions.getCalendar.handler(aCtx, windowArgs as never);
+    const paydayEv = cal.events.find((e) => e.kind === "user_event" && e.eventId === saved.id);
+    expect(paydayEv?.eventType).toBe("payday");
+
+    // Personal entries are profile-scoped by law (host/ctx
+    // scopedDb): the desk's grid never carries them. What the
+    // desk sees for planning is the home-time REQUEST flow —
+    // a doctor visit is a reason on that request — pinned by
+    // test (f)'s pending-request grid assertions.
+    const grid = await Actions.getFleetCalendar.handler(ownerCtx, windowArgs as never);
+    const mine = grid.drivers.find((d) => d.username === driverA.username);
+    expect((mine?.events ?? []).some((e) => e.title === "Payday — settlement day")).toBe(false);
   });
 });

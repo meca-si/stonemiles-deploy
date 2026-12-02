@@ -30,6 +30,15 @@ import {
   paydayWords,
   type PayCycleChoice,
 } from "./myPayday";
+import {
+  ADD_MY_OWN_CATEGORIES,
+  HOME_TIME_REASONS,
+  addMyOwnFlow,
+  addMyOwnNote,
+  homeTimeStatusWords,
+  type AddMyOwnCategory,
+  type HomeTimeReason,
+} from "./myEvents";
 
 type CalData = ApiResponse<typeof api, "getCalendar">;
 type CalEvent = CalData["events"][number];
@@ -78,6 +87,7 @@ function chipCls(e: { kind: string; state: string | null; eventType?: string | n
       // The driver's own events (migration 0145): home time reads
       // like time off, maintenance warns amber, the rest sit calm.
       if (e.eventType === "home_time") return "bg-emerald-500/20 text-emerald-200";
+      if (e.eventType === "payday") return "bg-emerald-500/20 text-emerald-200";
       if (e.eventType === "maintenance") return "bg-amber-500/20 text-amber-200";
       if (e.eventType === "appointment") return "bg-violet-500/20 text-violet-200";
       return "bg-[var(--surface2)] text-[var(--text)]";
@@ -164,6 +174,7 @@ const USER_EVENT_TYPES = [
   { value: "appointment", label: "Appointment", icon: "📌" },
   { value: "personal", label: "Personal", icon: "🗓️" },
   { value: "maintenance", label: "Maintenance", icon: "🔧" },
+  { value: "payday", label: "Payday", icon: "💵" },
   { value: "other", label: "Other", icon: "📍" },
 ] as const;
 
@@ -545,7 +556,7 @@ export function CalendarPanel({ onOpenCredential, onOpenLoad }: { onOpenCredenti
           <MyPaydaySection key={JSON.stringify(cal?.settings ?? null)} cal={cal} busy={busy} act={act} />
 
           {/* Add an event — the driver's own layer */}
-          <UserEventSection busy={busy} act={act} />
+          <UserEventSection cal={cal} busy={busy} act={act} />
 
           {/* Time off */}
           <OffDutySection cal={cal} busy={busy} act={act} />
@@ -1004,24 +1015,225 @@ function MyPaydaySection({
   );
 }
 
+// ---------------------------------------------------------------------------
+// Add my own (cab fix, 2026-12-02, model corrected by x): one big
+// button, three plain choices — Home time / Payday / Other. A
+// doctor visit is a REASON inside Home time, never its own
+// category. Home time rides the time-off REQUEST machinery (the
+// desk approves or declines on an Assigned fleet; an
+// owner-operator's is auto-approved); Payday and Other are
+// personal entries that go straight on. Under the form, the
+// driver reads his home-time status in plain words. Editing an
+// existing personal entry still happens from its day (the
+// UserEventForm above); the full time-off tool (34-hour resets
+// included) is the Time off section below.
+// ---------------------------------------------------------------------------
+
 function UserEventSection({
+  cal,
   busy,
   act,
 }: {
+  cal: CalData | undefined;
   busy: string | null;
   act: (key: string, fn: () => Promise<{ ok: boolean; error: string | null }>, success: string) => Promise<boolean>;
 }) {
+  const [open, setOpen] = useState(false);
+  const [category, setCategory] = useState<AddMyOwnCategory>("home_time");
+  const [reason, setReason] = useState<HomeTimeReason>("medical");
+  const [text, setText] = useState("");
+  const [start, setStart] = useState(() => toLocalInput(addDays(new Date(), 1)));
+  const [end, setEnd] = useState(() => toLocalInput(addDays(new Date(), 2)));
+  const [formError, setFormError] = useState<string | null>(null);
+  // The same approval test the Time off section states: an
+  // Assigned fleet's driver waits on the desk; everyone else —
+  // owner-operators above all — takes effect at once.
+  const needsApproval = cal?.settings?.dispatchMode === "assigned" && cal?.myRole === "driver";
+  const myRequests = cal?.myRequests ?? [];
+  const flow = addMyOwnFlow(category);
+
+  const submit = async () => {
+    if (!start || !end) {
+      setFormError("Pick a start and an end.");
+      return;
+    }
+    const startsAtIso = new Date(start).toISOString();
+    const endsAtIso = new Date(end).toISOString();
+    if (!(Date.parse(endsAtIso) > Date.parse(startsAtIso))) {
+      setFormError("The end has to be after the start — check the two times.");
+      return;
+    }
+    if (flow === "straight_on" && !text.trim()) {
+      setFormError(category === "payday" ? "Give the payday marker a title — what is it?" : "Give it a title — what is it?");
+      return;
+    }
+    setFormError(null);
+    const ok =
+      flow === "request"
+        ? await act(
+            "add-hometime",
+            () =>
+              api.requestOffDuty({
+                type: reason,
+                startsAtIso,
+                endsAtIso,
+                note: text.trim() ? text.trim() : null,
+              }),
+            needsApproval
+              ? "Sent — it's on your calendar dashed, waiting for approval."
+              : "On your calendar — approved and solid. You're your own boss.",
+          )
+        : await act(
+            "add-event",
+            () =>
+              api.saveCalendarEvent({
+                id: null,
+                title: text.trim(),
+                type: category,
+                startsAtIso,
+                endsAtIso,
+                note: null,
+              }),
+            "Added — it's on your calendar at the time you entered.",
+          );
+    if (ok) {
+      setText("");
+      setOpen(false);
+    }
+  };
+
+  const pickBtn = (selected: boolean) =>
+    `btn-press rounded-xl border px-3 py-3 font-bold ${selected ? "border-[var(--accent)] bg-[var(--accent)]/15" : "border-[var(--border)] bg-[var(--surface)]"}`;
+
   return (
     <section className={SECTION} aria-label="My events">
       <div className="text-xs font-bold uppercase tracking-widest text-[var(--dim)]">My events</div>
       <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
-        Yours to add, edit, and delete — no desk, no approval. Home time you just want on the calendar goes here. Tap a day, then Edit or Delete on the
-        event to change it. Load appointments stay with their loads and open from their day instead.
+        Add your own — home time (a doctor visit is one of its reasons) asks the desk first on an Assigned fleet and waits dashed until it's
+        approved; payday markers and other notes are yours alone. Tap a day, then Edit or Delete, to change one of your own entries. Load
+        appointments stay with their loads and open from their day instead.
       </p>
-      <UserEventForm
-        busy={busy}
-        onSave={async (fields) => act("add-event", () => api.saveCalendarEvent({ id: null, ...fields }), "Added — it's on your calendar at the time you entered.")}
-      />
+      <button
+        type="button"
+        aria-expanded={open}
+        disabled={busy != null}
+        className={`${BTN_PRIMARY} mt-3 min-h-[56px] w-full text-base`}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {open ? "Close" : "＋ Add my own"}
+      </button>
+
+      {open && (
+        <div className="mt-3 grid gap-2">
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="What are you adding?">
+            {ADD_MY_OWN_CATEGORIES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={category === c.id}
+                className={`${pickBtn(category === c.id)} min-h-[64px] text-base`}
+                onClick={() => setCategory(c.id)}
+              >
+                <span aria-hidden>{c.icon}</span> {c.label}
+              </button>
+            ))}
+          </div>
+          {category === "home_time" && (
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Reason for the home time">
+              {HOME_TIME_REASONS.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  aria-pressed={reason === r.id}
+                  className={`${pickBtn(reason === r.id)} min-h-[56px] text-sm`}
+                  onClick={() => setReason(r.id)}
+                >
+                  <span aria-hidden>{r.icon}</span> {r.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="rounded-lg bg-[var(--surface)] px-3 py-2 text-sm leading-relaxed text-[var(--dim)]">{addMyOwnNote(category, needsApproval)}</p>
+          <div>
+            <label className="text-xs font-bold text-[var(--dim)]" htmlFor="cal-add-text">
+              {flow === "request" ? "Note (optional) — the desk sees it" : "Title"}
+            </label>
+            <input
+              id="cal-add-text"
+              className={`${INPUT} min-h-[52px] text-base`}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={flow === "request" ? "e.g. DOT physical at the clinic" : category === "payday" ? "e.g. Payday — settlement day" : "e.g. Call the shop about the truck"}
+              maxLength={flow === "request" ? 300 : 200}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs font-bold text-[var(--dim)]" htmlFor="cal-add-start">
+                Starts
+              </label>
+              <input id="cal-add-start" type="datetime-local" className={`${INPUT} min-h-[52px]`} value={start} onChange={(e) => setStart(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-[var(--dim)]" htmlFor="cal-add-end">
+                Ends
+              </label>
+              <input id="cal-add-end" type="datetime-local" className={`${INPUT} min-h-[52px]`} value={end} onChange={(e) => setEnd(e.target.value)} />
+            </div>
+          </div>
+          {formError && (
+            <p className="rounded-lg bg-red-900/40 px-3 py-2 text-sm font-semibold leading-relaxed text-red-200" role="alert">
+              ⚠ {formError}
+            </p>
+          )}
+          <button type="button" disabled={busy != null} className={`${BTN_PRIMARY} min-h-[56px] text-base`} onClick={() => void submit()}>
+            {flow === "request" ? (needsApproval ? "Send the request" : "Add my home time") : "Add to my calendar"}
+          </button>
+        </div>
+      )}
+
+      {myRequests.length > 0 && (
+        <div className="mt-4">
+          <div className="text-xs font-bold uppercase tracking-widest text-[var(--dim)]">Your home time</div>
+          <ul className="mt-2 space-y-2">
+            {myRequests.slice(0, 12).map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--surface)] px-3 py-2.5">
+                <div className="min-w-0 text-sm">
+                  <strong>{r.typeLabel}</strong>{" "}
+                  <span className="text-xs text-[var(--dim)]">
+                    {fmtDay(r.startsAt)} → {fmtDay(r.endsAt)}
+                  </span>
+                  <span
+                    className={`ml-2 rounded px-1.5 py-0.5 text-xs font-bold ${
+                      r.status === "approved"
+                        ? "bg-emerald-500/15 text-emerald-300"
+                        : r.status === "pending"
+                          ? "bg-amber-500/15 text-amber-200"
+                          : r.status === "denied"
+                            ? "bg-red-500/15 text-red-300"
+                            : "bg-[var(--surface2)] text-[var(--dim)]"
+                    }`}
+                  >
+                    {homeTimeStatusWords(r.status)}
+                  </span>
+                  {r.note && <div className="text-xs text-[var(--dim)]">{r.note}</div>}
+                  {r.status === "denied" && r.decisionNote && <div className="text-xs text-red-300">Desk: “{r.decisionNote}”</div>}
+                </div>
+                {(r.status === "pending" || r.status === "approved") && (
+                  <button
+                    type="button"
+                    disabled={busy != null}
+                    className={BTN}
+                    onClick={() => void act(`cancel-req-${r.id}`, () => api.cancelOffDutyRequest({ id: r.id }), "Cancelled — the block is off your calendar.")}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
