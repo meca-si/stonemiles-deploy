@@ -18377,6 +18377,43 @@ export function App() {
                 scrolls. Doors close from their header or the Close row
                 at the bottom of their content. */}
             
+              {/* SIMPLIFICATION (Phase 3, 2026-12-02): Work — the
+                  boards & portals that used to crowd the Loads
+                  switcher, as big role-gated doors. Each lands on the
+                  same Loads view (or Owner Console section) the tool
+                  directory and Ask Meca already use, so nothing that
+                  found a board before breaks. */}
+              <p className="px-1 pt-1 text-xs font-bold uppercase tracking-wider text-[var(--dim)]">🗂️ Work — boards & portals</p>
+              <div className="grid gap-2">
+                {boardGateQuery.data?.inCompany && (
+                  <button type="button" onClick={() => { tapFx(); if (consoleActive) requestConsoleSection("board"); else { setLoadsView("board"); setTab("loads"); } }} className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface2)] px-4 py-3.5 text-left">
+                    <span className="text-base font-bold">🏢 Fleet Board</span>
+                    <span className="text-xs text-[var(--dim)]">Your company's load board</span>
+                  </button>
+                )}
+                <button type="button" onClick={() => { tapFx(); if (consoleActive) requestConsoleSection("openboard"); else { setLoadsView("open"); setTab("loads"); } }} className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface2)] px-4 py-3.5 text-left">
+                  <span className="text-base font-bold">{`🌐 Open Board${(openBoardQuery.data?.vetted ?? false) && (openBoardQuery.data?.board.filter((b) => b.status === "open").length ?? 0) > 0 ? ` (${openBoardQuery.data?.board.filter((b) => b.status === "open").length})` : ""}`}</span>
+                  <span className="text-xs text-[var(--dim)]">Public loads you can claim</span>
+                </button>
+                {brokerTabVisible && (
+                  <button type="button" onClick={() => { tapFx(); if (consoleActive) requestConsoleSection("board"); else { setLoadsView("broker"); setTab("loads"); } }} className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface2)] px-4 py-3.5 text-left">
+                    <span className="text-base font-bold">{`📥 Broker Inbox${(brokerGateQuery.data?.pendingCount ?? 0) > 0 ? ` (${brokerGateQuery.data?.pendingCount})` : ""}`}</span>
+                    <span className="text-xs text-[var(--dim)]">Loads brokers sent you</span>
+                  </button>
+                )}
+                {shipperTabVisible && (
+                  <button type="button" onClick={() => { tapFx(); if (consoleActive) requestConsoleSection("shipper"); else { setLoadsView("shipper"); setTab("loads"); } }} className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface2)] px-4 py-3.5 text-left">
+                    <span className="text-base font-bold">{`🚚 Shipper Portal${(shipperPortalQuery.data?.reviewQueue.length ?? 0) > 0 ? ` (${shipperPortalQuery.data?.reviewQueue.length})` : ""}`}</span>
+                    <span className="text-xs text-[var(--dim)]">Post loads, review carriers</span>
+                  </button>
+                )}
+                {brokerPortalTabVisible && (
+                  <button type="button" onClick={() => { tapFx(); if (consoleActive) requestConsoleSection("brokerportal"); else { setLoadsView("brokerportal"); setTab("loads"); } }} className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface2)] px-4 py-3.5 text-left">
+                    <span className="text-base font-bold">{`🏢 Broker Portal${(brokerPortalQuery.data?.reviewQueue.length ?? 0) > 0 ? ` (${brokerPortalQuery.data?.reviewQueue.length})` : ""}`}</span>
+                    <span className="text-xs text-[var(--dim)]">Post loads, review carriers</span>
+                  </button>
+                )}
+              </div>
               <ExpandRow icon="🕐" title={tr("My hours, log, points & truck", "Mis horas, registro, puntos y camión")} sub={tr("Duty status, HOS clocks and the daily log, points, your truck, reputation", "Estado de servicio, relojes HOS y el registro diario, puntos, tu camión, reputación")} ariaLabel={tr("Open my hours, log, points and truck", "Abrir mis horas, registro, puntos y camión")} revealIds={["driver-panel", "hos-log", "points-lanes"]}>
                 <div id="driver-panel" className="scroll-mt-4">
           <DriverPanel
@@ -20675,33 +20712,29 @@ export function App() {
             {/* Market Pulse moved behind the Market Pulse tab at
                 the top of this screen (2026-11-24) — it no longer
                 sits inline here. The Today tab keeps its own card. */}
-            {/* LOADS SEGMENTED SWITCH (Phase 2 consolidation,
-                2026-11-12): ONE simple switch at the top — My Loads /
-                Tracker / Boards. The board family (Fleet Board, Open
-                Board, and the portal doors) lives under Boards as a
-                chips row; every underlying view and every setLoadsView
-                call site is unchanged, so deep links land exactly
-                where they always did. */}
+            {/* LOADS SEGMENTED SWITCH: ONE simple switch at the top —
+                My Loads / Tracker. SIMPLIFICATION (Phase 3, 2026-12-02):
+                the board family (Fleet Board, Open Board, Broker Inbox,
+                Shipper + Broker portals) moved to More → Work as big
+                role-gated doors; the views still render here keyed by
+                loadsView, with a plain Back button while one is open,
+                so every deep link lands exactly where it always did. */}
             {(() => {
               const boardFamily = loadsView === "board" || loadsView === "open" || loadsView === "broker" || loadsView === "shipper" || loadsView === "brokerportal";
               const segments = [
                 { key: "list" as const, label: tr("📦 My Loads", "📦 Mis cargas"), active: loadsView === "list" },
                 { key: "tracker" as const, label: tr("📍 Tracker", "📍 Rastreador"), active: loadsView === "tracker" },
-                { key: "boards" as const, label: tr("🗂️ Boards", "🗂️ Tableros"), active: boardFamily },
               ];
               return (
                 <>
-                  <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Loads views">
+                  <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Loads views">
                     {segments.map((s) => (
                       <button
                         key={s.key}
                         type="button"
                         role="tab"
                         aria-selected={s.active}
-                        onClick={() => {
-                          if (s.key === "boards") setLoadsView(boardGateQuery.data?.inCompany ? "board" : "open");
-                          else setLoadsView(s.key);
-                        }}
+                        onClick={() => setLoadsView(s.key)}
                         className={`rounded-xl py-3 text-sm font-bold ${
                           s.active
                             ? "bg-[var(--accent)] text-black"
@@ -20713,40 +20746,13 @@ export function App() {
                     ))}
                   </div>
                   {boardFamily && (
-                    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Boards and portals">
-                      {(
-                        [
-                          ...(boardGateQuery.data?.inCompany
-                            ? [{ key: "board" as const, label: "🏢 Fleet Board" }]
-                            : []),
-                          { key: "open" as const, label: `🌐 Open Board${(openBoardQuery.data?.vetted ?? false) && (openBoardQuery.data?.board.filter((b) => b.status === "open").length ?? 0) > 0 ? ` (${openBoardQuery.data?.board.filter((b) => b.status === "open").length})` : ""}` },
-                          ...(brokerTabVisible
-                            ? [{ key: "broker" as const, label: `📥 Broker Inbox${(brokerGateQuery.data?.pendingCount ?? 0) > 0 ? ` (${brokerGateQuery.data?.pendingCount})` : ""}` }]
-                            : []),
-                          ...(shipperTabVisible
-                            ? [{ key: "shipper" as const, label: `🚚 Shipper Portal${(shipperPortalQuery.data?.reviewQueue.length ?? 0) > 0 ? ` (${shipperPortalQuery.data?.reviewQueue.length})` : ""}` }]
-                            : []),
-                          ...(brokerPortalTabVisible
-                            ? [{ key: "brokerportal" as const, label: `🏢 Broker Portal${(brokerPortalQuery.data?.reviewQueue.length ?? 0) > 0 ? ` (${brokerPortalQuery.data?.reviewQueue.length})` : ""}` }]
-                            : []),
-                        ]
-                      ).map((v) => (
-                        <button
-                          key={v.key}
-                          type="button"
-                          role="tab"
-                          aria-selected={loadsView === v.key}
-                          onClick={() => setLoadsView(v.key)}
-                          className={`rounded-xl px-3 py-2 text-sm font-bold ${
-                            loadsView === v.key
-                              ? "bg-[var(--accent)] text-black"
-                              : "bg-[var(--surface2)] border border-[var(--border)]"
-                          }`}
-                        >
-                          {v.label}
-                        </button>
-                      ))}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLoadsView("list")}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] py-3 text-sm font-bold"
+                    >
+                      ← Back to my loads
+                    </button>
                   )}
                 </>
               );
