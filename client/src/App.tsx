@@ -3525,6 +3525,11 @@ export function App() {
       document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, delay);
   };
+  // SIMPLIFICATION (Phase 1, 2026-12-02): the one way anything opens
+  // the full calendar. Phase 4 moves the calendar under More; every
+  // caller goes through here so the move is a one-line change.
+  const openFullCalendar = () => { tapFx(); setTab("calendar"); };
+
   // The Money tab's sections own the money anchors: a jump to any of
   // them lands on the Money tab with the right section showing.
   useEffect(() => {
@@ -17580,6 +17585,34 @@ export function App() {
                 </section>
               );
             })()}
+
+            {/* SIMPLIFICATION (Phase 1, 2026-12-02): this week's net
+                as ONE line on Today — the number a driver checks
+                daily, one tap from app open, tapping through to the
+                Money tab for the detail. A line, not a second Money
+                home: the Money tab stays the canonical surface. */}
+            {moneyWeekQuery.data?.hasData && (
+              <button
+                type="button"
+                className="btn-press flex min-h-[56px] w-full items-center gap-2 rounded-2xl bg-[var(--surface)] border border-[var(--border)] px-4 py-3 text-left"
+                aria-label={tr("Open Money — this week's true net", "Abrir Dinero — neto real de esta semana")}
+                onClick={() => { tapFx(); setTab("money"); }}
+              >
+                <span className="text-xl" aria-hidden>💰</span>
+                <span className="font-condensed text-lg font-bold">{tr("This week", "Esta semana")}</span>
+                <span className="ml-auto font-condensed text-2xl font-bold tnum text-[var(--accent)]">{fmtMoney(moneyWeekQuery.data.profit)} {tr("net", "neto")}</span>
+                <span className="shrink-0 text-[var(--dim)]" aria-hidden>→</span>
+              </button>
+            )}
+
+            {/* SIMPLIFICATION (Phase 1, 2026-12-02): the calendar as a
+                glance strip — today's pickups, deliveries, payday and
+                expiry chips, all placed by the automation. The full
+                calendar is one tap on the strip's end. */}
+            <TodayCalendarStrip
+              onOpenLoad={(loadId) => { tapFx(); setFlowLoadId(loadId); }}
+              onOpenFull={openFullCalendar}
+            />
 
             {/* HOS clocks as rings */}
             <HosRings hos={hos} onOpenFull={() => setTab("driver")} duty={{ currentDuty: currentDutyState, onSetDuty: setDutyFromClocks }} />
@@ -38229,6 +38262,74 @@ function DriverPanel({
 // stack: real-data previews that open the full surfaces (the open room
 // inside Chat; the full STONEMILES Board under it). The surfaces
 // themselves are unchanged — same board rules, same chat actions.
+
+/** SIMPLIFICATION (Phase 1, 2026-12-02): Today's calendar glance
+ *  strip. Reads the same calendar feed the full Calendar renders
+ *  (loads, paydays, credential expiries, home time — all placed by
+ *  the automation, nothing typed in here) and shows what touches
+ *  TODAY as big tappable chips. A load chip opens the load; any
+ *  other chip — and the end button — opens the full calendar.
+ *  Quiet by design: while the feed loads or if it fails, the strip
+ *  renders nothing rather than crowding Today with a spinner. */
+function TodayCalendarStrip({ onOpenLoad, onOpenFull }: { onOpenLoad: (loadId: number) => void; onOpenFull: () => void }) {
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 0, 0);
+  const fromIso = dayStart.toISOString();
+  const toIso = new Date(dayStart.getTime() + 3 * 86400000).toISOString();
+  const calQuery = useQuery({
+    queryKey: ["calendar", fromIso, toIso],
+    queryFn: () => api.getCalendar({ fromIso, toIso, utcOffsetMinutes: new Date().getTimezoneOffset() }),
+  });
+  if (!calQuery.data) return null;
+  const dayEnd = dayStart.getTime() + 86400000 - 1;
+  const events = (calQuery.data.events ?? [])
+    .filter((e) => {
+      const start = new Date(e.at).getTime();
+      const end = e.endAt ? new Date(e.endAt).getTime() : start;
+      return start <= dayEnd && end >= dayStart.getTime();
+    })
+    .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+  const iconFor = (e: (typeof events)[number]): string =>
+    e.kind === "load" ? "🚛" : e.kind === "payday" ? "💵" : e.kind === "credential_expiry" || e.kind === "credential_warning" ? "🪪" : e.kind === "off_duty" || e.kind === "off_duty_pending" ? "🏠" : e.kind === "commitment" ? "⏰" : "🗓️";
+  const shown = events.slice(0, 4);
+  return (
+    <section className="glass-panel p-3.5" aria-label="Today on your calendar">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-condensed text-xl font-semibold">📅 Today</h2>
+        <button
+          type="button"
+          className="btn-press shrink-0 rounded-full bg-[var(--surface2)] px-3.5 py-2 text-sm font-bold"
+          aria-label="Open the full calendar"
+          onClick={onOpenFull}
+        >
+          Full calendar →
+        </button>
+      </div>
+      {shown.length === 0 ? (
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--dim)]">Nothing scheduled today — pickups, deliveries, paydays and document expiries land here on their own.</p>
+      ) : (
+        <div className="mt-2 space-y-2">
+          {shown.map((e, i) => (
+            <button
+              key={`${e.kind}-${e.at}-${i}`}
+              type="button"
+              className="btn-press flex min-h-[52px] w-full items-center gap-2.5 rounded-xl bg-[var(--surface2)] px-3.5 py-2.5 text-left"
+              aria-label={`${e.title} — ${new Date(e.at).toLocaleString([], { hour: "numeric", minute: "2-digit" })}`}
+              onClick={() => { if (e.kind === "load" && e.loadId != null) onOpenLoad(e.loadId); else onOpenFull(); }}
+            >
+              <span className="text-xl" aria-hidden>{iconFor(e)}</span>
+              <span className="min-w-0 flex-1 truncate font-semibold">{e.title}</span>
+              <span className="shrink-0 text-sm font-bold text-[var(--dim)]">{new Date(e.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
+            </button>
+          ))}
+          {events.length > shown.length && (
+            <p className="text-sm font-semibold text-[var(--dim)]">+ {events.length - shown.length} more today — tap Full calendar to see them.</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
 
 function TodayOpenChatCard({ onOpen }: { onOpen: () => void }) {
   const groupsQuery = useQuery({ queryKey: ["chat-groups"], queryFn: () => api.listChatGroups({}) });
