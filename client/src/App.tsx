@@ -233,6 +233,7 @@ import { filterToolItems } from "./toolSearch";
 import { loadPayFigures, paySplitLabel, readStoredTankPct, storeTankPct } from "./loadFlow";
 import { buildLoadStopChain, orderViaPoints, type ChainStop } from "./loadStopChain";
 import { selectAutoAddStops, type AutoAddStop } from "./autoAddStops";
+import { arrivalAutoEndState } from "./arrivalEnd";
 import { parkingFitFor, PARKING_FIT_LABEL } from "./parkingFit";
 import { eldIdentitySections, eldIdentityStamp } from "./eldIdentity";
 import { TruckStopCardSheet } from "./TruckStopCard";
@@ -4399,6 +4400,15 @@ export function App() {
   // reporting path.
   const [tripSheetOpen, setTripSheetOpen] = useState(false);
   const [tripReportOpen, setTripReportOpen] = useState(false);
+  // Arrival auto-end (2026-12-02 automation pass): when guidance
+  // reports arrival at the final destination, the route ends itself
+  // after the arrivalEnd.ts countdown unless the driver taps Keep
+  // route. arrivalAtMs stamps the FIRST arrived reading of this
+  // arrival (later readings don't restart the countdown);
+  // arrivalEndCancelled is the driver's Keep-route tap for it.
+  const [arrivalAtMs, setArrivalAtMs] = useState<number | null>(null);
+  const [arrivalEndCancelled, setArrivalEndCancelled] = useState(false);
+  const [arrivalNowMs, setArrivalNowMs] = useState(() => Date.now());
   // Driving-face route overview (2026-11-24 restyle): the rail's
   // Overview button fits the whole route once and pauses follow;
   // the same button (now Resume) flies back to the truck and
@@ -12003,8 +12013,10 @@ export function App() {
   // "see how smooth and nice Apple GPS screen look — this is how
   // ours should look"). While guidance is actually running, the Go
   // map sheds its planning chrome: ONE large instruction banner at
-  // the top, at most THREE round buttons on the right (overview /
-  // voice / report), ONE bottom pill with three numbers, no weather
+  // the top, round buttons only on the right (overview / voice /
+  // report / end route — the fourth added 2026-12-02 so ending a
+  // route never means opening a menu first), ONE bottom pill with
+  // three numbers, no weather
   // strip, no map-size pill, and no empty speed-limit sign. Purely
   // presentational — every control still exists off this face (the
   // parked Go face, Explore, the pull-up trip sheet, Layers), and
@@ -12016,6 +12028,37 @@ export function App() {
   useEffect(() => {
     if (!drivingNow && driveOverview) setDriveOverview(false);
   }, [drivingNow, driveOverview]);
+
+  // Arrival auto-end wiring (arrivalEnd.ts owns the timing): stamp
+  // the first arrived reading, tick the countdown while it runs,
+  // and end the route when it elapses. The end is the SILENT route
+  // end plus an explicit banner — a running trip sheet is the
+  // driver's to close out (seal the delivery), never auto-saved
+  // from under them. Leaving the arrival radius (guidance no
+  // longer arrived) resets the whole thing, so a through-pass
+  // re-arms cleanly for the real arrival.
+  useEffect(() => {
+    if (guidance?.arrived) {
+      setArrivalAtMs((prev) => prev ?? Date.now());
+    } else {
+      setArrivalAtMs(null);
+      setArrivalEndCancelled(false);
+    }
+  }, [guidance?.arrived]);
+  useEffect(() => {
+    if (arrivalAtMs == null || arrivalEndCancelled) return;
+    setArrivalNowMs(Date.now());
+    const iv = setInterval(() => setArrivalNowMs(Date.now()), 500);
+    return () => clearInterval(iv);
+  }, [arrivalAtMs, arrivalEndCancelled]);
+  const arrivalEnd = arrivalAutoEndState({ arrivedAtMs, nowMs: arrivalNowMs, cancelled: arrivalEndCancelled });
+  useEffect(() => {
+    if (!arrivalEnd.due) return;
+    setArrivalAtMs(null);
+    endRoute({ silent: true });
+    setBanner("🏁 Arrived — the route ended itself. Seal the delivery from Loads when the paperwork's done.");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrivalEnd.due]);
 
   // SEE ROUTE full view — enter/exit. Entering remembers the exact
   // chooser sheet shape he came from and drops follow (the same move
@@ -15528,6 +15571,42 @@ export function App() {
                 first screenshot lays it out. The wrapper is what
                 the camera framing measures (tripSheetRef), so the
                 puck re-centers in the map left above the sheet. */}
+            {/* Arrival card — the confirmation state for the
+                auto-end: guidance says arrived, the countdown is
+                on screen, and the driver can end now or keep the
+                route (arrivalEnd.ts owns the timing). */}
+            {arrivalEnd.pending && (
+              <div
+                className="glass-panel animate-sheet absolute inset-x-2 z-[600] px-4 py-3"
+                style={{ bottom: "calc(0.5rem + 128px + var(--map-bottom-reserve))" }}
+                role="alert"
+                aria-label={`You have arrived. This route ends itself in ${arrivalEnd.secondsLeft} seconds unless you keep it.`}
+              >
+                <div className="text-base font-bold">🏁 You've arrived{destination?.label ? ` — ${destination.label}` : ""}</div>
+                <p className="mt-0.5 text-sm text-[var(--dim)]">
+                  This route ends itself in <strong className="tnum">{arrivalEnd.secondsLeft}s</strong> — or end it now, or keep it running.
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    className="btn-press min-h-[48px] flex-1 rounded-xl px-3 py-2 text-sm font-bold text-white"
+                    style={{ backgroundColor: driveSolidBg(driveGlassLevel, "190, 28, 28") }}
+                    aria-label="End route now — stop guidance, voice directions, and rerouting"
+                    onClick={() => { tapFx(); setArrivalAtMs(null); endRoute(); }}
+                  >
+                    ■ End route now
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-press min-h-[48px] flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3 py-2 text-sm font-bold"
+                    aria-label="Keep this route running — cancel the automatic end"
+                    onClick={() => { tapFx(); setArrivalEndCancelled(true); }}
+                  >
+                    Keep route
+                  </button>
+                </div>
+              </div>
+            )}
             <div
               ref={tripSheetRef}
               className="absolute inset-x-2 z-[600]"
@@ -15535,6 +15614,22 @@ export function App() {
             >
               {tripSheetOpen && (
                 <div className="glass-panel animate-sheet mb-2 max-h-[58dvh] overflow-y-auto px-3 py-3" role="group" aria-label="Trip sheet">
+                  {/* One-tap close (2026-12-02 declutter): the sheet
+                      covers the map while it's up, so its close is a
+                      labelled button at the top — not only the grab
+                      handle. Closing also folds the incident report
+                      grid back in, so the sheet reopens clean. */}
+                  <div className="flex items-center justify-between pb-1">
+                    <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--dim)]">Trip sheet</span>
+                    <button
+                      type="button"
+                      className="btn-press rounded-full border border-[var(--border)] bg-[var(--surface2)] px-3.5 py-1.5 text-sm font-bold"
+                      aria-label="Close the trip sheet — back to the full map"
+                      onClick={() => { tapFx(); setTripSheetOpen(false); setTripReportOpen(false); }}
+                    >
+                      ✕ Close
+                    </button>
+                  </div>
                   {destination?.label && (
                     <div className="flex items-center gap-3 px-1 pb-2">
                       <span aria-hidden className="text-2xl leading-none">📍</span>
@@ -15774,13 +15869,16 @@ export function App() {
           </div>
         )}
         {/* DRIVING rail (2026-11-24 restyle) — while guidance runs,
-            the right edge carries exactly THREE round buttons:
-            route overview (tap again to resume following), voice,
-            and report (which opens the trip sheet, where Add a
-            stop and End route live). Layers / Places / Compass /
-            Center / Zoom stand down until guidance ends — they are
-            planning tools, and the driving face stays clean the
-            way the driver's Apple Maps reference is. */}
+            the right edge carries round buttons only: route
+            overview (tap again to resume following), voice, report
+            (opens the trip sheet with the incident choices out;
+            tapping it again puts the sheet away), and — added
+            2026-12-02 on the driver's order — End route itself, so
+            ending never requires opening the sheet first. Layers /
+            Places / Compass / Center / Zoom stand down until
+            guidance ends — they are planning tools, and the driving
+            face stays clean the way the driver's Apple Maps
+            reference is. */}
         {drivingNow && !routeFullView && (
           <div className="absolute right-2 top-1/2 z-[600] flex -translate-y-1/2 flex-col items-center gap-2.5">
             <button
@@ -15828,12 +15926,34 @@ export function App() {
             </button>
             <button
               type="button"
-              aria-label="Report an incident — opens the trip sheet with the report choices out"
-              onClick={() => { tapFx(); setTripReportOpen(true); setTripSheetOpen(true); }}
+              aria-label={tripSheetOpen && tripReportOpen ? "Close the trip sheet — put the incident report away" : "Report an incident — opens the trip sheet with the report choices out"}
+              aria-expanded={tripSheetOpen && tripReportOpen}
+              onClick={() => {
+                tapFx();
+                // Toggle (2026-12-02 declutter): the same button
+                // that opened the caution menu puts it away — one
+                // tap back to the full map.
+                if (tripSheetOpen && tripReportOpen) {
+                  setTripSheetOpen(false);
+                  setTripReportOpen(false);
+                } else {
+                  setTripReportOpen(true);
+                  setTripSheetOpen(true);
+                }
+              }}
               className="btn-press flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border)] text-lg text-neutral-200"
               style={{ boxShadow: "0 10px 26px rgba(0,0,0,0.55)", backgroundColor: driveSolidBg(driveGlassLevel, "0, 0, 0") }}
             >
               <span aria-hidden>⚠️</span>
+            </button>
+            <button
+              type="button"
+              aria-label="End route — stop guidance, voice directions, and rerouting"
+              onClick={() => { tapFx(); endRoute(); }}
+              className="btn-press flex h-12 w-12 items-center justify-center rounded-full border border-red-300/60 text-lg font-bold text-red-100"
+              style={{ boxShadow: "0 10px 26px rgba(0,0,0,0.55)", backgroundColor: driveSolidBg(driveGlassLevel, "153, 27, 27") }}
+            >
+              <span aria-hidden>■</span>
             </button>
           </div>
         )}
