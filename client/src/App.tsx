@@ -15966,33 +15966,19 @@ export function App() {
             }}
           />
         )}
-        {/* MAP STYLE pill (2026-12-02): x could not find the map
+        {/* MAP STYLE picker (2026-12-02): x could not find the map
             style / terrain switch — it lived only inside Layers &
-            display. Now it sits ON the map, plainly labelled in
-            words, one big tap target, on both the planning and
-            driving faces. It opens a small picker with the three
+            display. The switch itself is an icon in the RIGHT-side
+            stack on both faces (see the two rails below — x's order
+            2026-12-02 cab test: the wide labelled pill that sat on
+            the left edge ate map space, so it is GONE). The icon
+            opens this picker beside the stack, with the three
             styles this map already supports (mapPrefs.ts:
-            streets / satellite / hybrid) in plain words. */}
-        {!routeFullView && (
-          <div className="absolute left-2 top-1/2 z-[600] -translate-y-1/2">
-            <button
-              type="button"
-              aria-expanded={mapStylePickerOpen}
-              aria-label={`Map style — the map is showing ${mapStyle === "satellite" ? "Satellite" : mapStyle === "hybrid" ? "Hybrid" : "Streets"}. Tap to change how the map looks.`}
-              onClick={() => { tapFx(); setMapStylePickerOpen((v) => !v); }}
-              className="btn-press flex min-h-[64px] flex-col items-start justify-center rounded-2xl border border-[var(--border)] px-4 py-2 text-left text-neutral-200"
-              style={{ boxShadow: "0 10px 26px rgba(0,0,0,0.55)", backgroundColor: driveSolidBg(driveGlassLevel, "0, 0, 0") }}
-            >
-              <span className="text-base font-bold leading-tight">🗺 Map style</span>
-              <span className="text-sm font-semibold leading-tight text-[var(--dim)]">
-                {mapStyle === "satellite" ? "Satellite" : mapStyle === "hybrid" ? "Hybrid" : "Streets"}
-              </span>
-            </button>
-          </div>
-        )}
+            streets / satellite / hybrid) in plain words, the one
+            showing now highlighted. */}
         {mapStylePickerOpen && !routeFullView && (
           <div
-            className="glass-panel animate-sheet absolute left-2 top-1/2 z-[610] w-[min(300px,calc(100vw-1rem))] -translate-y-1/2 p-3.5"
+            className="glass-panel animate-sheet absolute right-[4.75rem] top-1/2 z-[610] max-h-[calc(100%-1rem)] w-[min(300px,calc(100vw-6rem))] -translate-y-1/2 overflow-y-auto p-3.5"
             role="dialog"
             aria-label="Choose how the map looks"
             onPointerDown={stylePickerPopup.bump}
@@ -16058,6 +16044,21 @@ export function App() {
             reference is. */}
         {drivingNow && !routeFullView && (
           <div className="absolute right-2 top-1/2 z-[600] flex -translate-y-1/2 flex-col items-center gap-2.5">
+            {/* Map style (cab fix, 2026-12-02): an icon in this
+                stack — the glyph shows the style on the map now
+                (🛣️ streets / 🛰️ satellite / 🗺 hybrid), the words
+                ride the aria-label, and the picker highlights the
+                active style. Same button as the planning rail's. */}
+            <button
+              type="button"
+              aria-expanded={mapStylePickerOpen}
+              aria-label={`Map style — the map is showing ${mapStyle === "satellite" ? "Satellite" : mapStyle === "hybrid" ? "Hybrid" : "Streets"}. Tap to change how the map looks.`}
+              onClick={() => { tapFx(); setMapStylePickerOpen((v) => !v); }}
+              className="btn-press flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border)] text-lg text-neutral-200"
+              style={{ boxShadow: "0 10px 26px rgba(0,0,0,0.55)", backgroundColor: driveSolidBg(driveGlassLevel, "0, 0, 0") }}
+            >
+              <span aria-hidden>{mapStyle === "satellite" ? "🛰️" : mapStyle === "hybrid" ? "🗺" : "🛣️"}</span>
+            </button>
             <button
               type="button"
               aria-pressed={driveOverview}
@@ -16141,6 +16142,19 @@ export function App() {
             edge); every tool here is a planning-face tool. */}
         {!drivingNow && !routeFullView && (
         <div className="absolute right-2 top-1/2 z-[600] flex -translate-y-1/2 flex-col items-center gap-2">
+          {/* Map style (cab fix, 2026-12-02): same icon as the
+              driving rail's — glyph shows the style on the map
+              now, picker opens beside the stack. */}
+          <button
+            type="button"
+            aria-expanded={mapStylePickerOpen}
+            aria-label={`Map style — the map is showing ${mapStyle === "satellite" ? "Satellite" : mapStyle === "hybrid" ? "Hybrid" : "Streets"}. Tap to change how the map looks.`}
+            onClick={() => { tapFx(); setMapStylePickerOpen((v) => !v); }}
+            className="btn-press flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] text-base text-neutral-200"
+            style={{ boxShadow: "0 10px 26px rgba(0,0,0,0.55)", backgroundColor: driveSolidBg(driveGlassLevel, "0, 0, 0") }}
+          >
+            <span aria-hidden>{mapStyle === "satellite" ? "🛰️" : mapStyle === "hybrid" ? "🗺" : "🛣️"}</span>
+          </button>
           <button
             type="button"
             aria-expanded={showLayers}
