@@ -16059,6 +16059,28 @@ export function App() {
             >
               <span aria-hidden>{mapStyle === "satellite" ? "🛰️" : mapStyle === "hybrid" ? "🗺" : "🛣️"}</span>
             </button>
+            {/* Full screen (cab fix, 2026-12-02): x could not find
+                a way to make the map fill the screen while driving
+                — the only size toggle was a small pill at the map's
+                bottom edge that STANDS DOWN on the driving face.
+                Now the rail carries it: one tap and the map takes
+                the whole display (the fixed full-bleed wrapper
+                covers the top bar, the stop-chain card, the Drive
+                panel handle and the dock; the turn banner, the trip
+                bar and this rail ride on top), one more tap (the
+                icon now reads collapse) hands the screen back. The
+                state is the map's own size setting, so the planning
+                faces' size pill and this button never disagree. */}
+            <button
+              type="button"
+              aria-pressed={mapSize === "full"}
+              aria-label={mapSize === "full" ? "Exit full screen — back to the normal view" : "Full screen — make the map fill the whole screen"}
+              onClick={() => { tapFx(); chooseMapSize(mapSize === "full" ? "normal" : "full"); }}
+              className="btn-press flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border)] text-lg text-neutral-200"
+              style={{ boxShadow: "0 10px 26px rgba(0,0,0,0.55)", backgroundColor: driveSolidBg(driveGlassLevel, "0, 0, 0") }}
+            >
+              <span aria-hidden>{mapSize === "full" ? "⤡" : "⛶"}</span>
+            </button>
             <button
               type="button"
               aria-pressed={driveOverview}
@@ -16154,6 +16176,19 @@ export function App() {
             style={{ boxShadow: "0 10px 26px rgba(0,0,0,0.55)", backgroundColor: driveSolidBg(driveGlassLevel, "0, 0, 0") }}
           >
             <span aria-hidden>{mapStyle === "satellite" ? "🛰️" : mapStyle === "hybrid" ? "🗺" : "🛣️"}</span>
+          </button>
+          {/* Full screen (cab fix, 2026-12-02): same button as
+              the driving rail's — the map fills the whole display,
+              tap again to hand it back. */}
+          <button
+            type="button"
+            aria-pressed={mapSize === "full"}
+            aria-label={mapSize === "full" ? "Exit full screen — back to the normal view" : "Full screen — make the map fill the whole screen"}
+            onClick={() => { tapFx(); chooseMapSize(mapSize === "full" ? "normal" : "full"); }}
+            className="btn-press flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] text-base text-neutral-200"
+            style={{ boxShadow: "0 10px 26px rgba(0,0,0,0.55)", backgroundColor: driveSolidBg(driveGlassLevel, "0, 0, 0") }}
+          >
+            <span aria-hidden>{mapSize === "full" ? "⤡" : "⛶"}</span>
           </button>
           <button
             type="button"
