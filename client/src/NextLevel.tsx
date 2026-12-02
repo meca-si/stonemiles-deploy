@@ -2617,7 +2617,7 @@ export function PassportPanel({ setBanner }: { setBanner: Banner }) {
           <div className="mt-3 space-y-2">
             <Row label="Passport sharing" desc="Master switch — off means the card is a private preview only" on={p.enabled} onToggle={() => toggle({ enabled: !p.enabled })} aria="Turn Reputation Passport sharing on or off" />
             <Row label="Sealed miles & deliveries" desc="Totals from your sealed trip sheets and POD seals" on={p.showMiles} onToggle={() => toggle({ showMiles: !p.showMiles })} aria="Show sealed miles on the passport" />
-            <Row label="On-time record" desc="From the Driver tab scores — same sealed inputs" on={p.showOnTime} onToggle={() => toggle({ showOnTime: !p.showOnTime })} aria="Show on-time record on the passport" />
+            <Row label="On-time record" desc="From the driver scores under More — same sealed inputs" on={p.showOnTime} onToggle={() => toggle({ showOnTime: !p.showOnTime })} aria="Show on-time record on the passport" />
             <Row label="Safety & Reliability" desc="Current season scores and rank" on={p.showSafety} onToggle={() => toggle({ showSafety: !p.showSafety })} aria="Show safety and reliability on the passport" />
             <Row label="Seasons & all-time best" desc="31-day season history headline" on={p.showSeasons} onToggle={() => toggle({ showSeasons: !p.showSeasons })} aria="Show seasons on the passport" />
           </div>

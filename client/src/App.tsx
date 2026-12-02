@@ -989,13 +989,13 @@ const MECA_DEST_INFO: Record<MecaDestId, { label: string; blurb: string }> = {
   open_board: { label: "Open Board", blurb: "The Open Board lives in Loads → Open Board (Owner Console → Open Board on desktop). It's where loads go beyond one fleet: broker loads the RUGGS LOGISTICS desk released from the Broker Portal, and loads a fleet owner pushed out of their private Fleet Board because the fleet is full or short on drivers. Only vetted owner operators can see and claim Open Board loads — the same credential standard that gates broker uploads: Diamond-tier access, running your own operation (a solo owner-operator, or a fleet owner claiming for themselves); employee drivers and dispatch seats in someone else's fleet aren't vetted and see the vetting explainer instead of loads. Every load is labelled with its origin (the fleet's name or the broker's name), freight pay runs DIRECT from that origin to the claiming carrier — RUGGS LLC never holds freight money — and the standard RUGGS LLC dispatch fee applies to an Open Board claim exactly as to a fleet-board claim: invoiced once at sealed delivery (10% of the final freight amount) under the same settle-to-claim rules, never twice for the same load. A load can ALSO carry its poster's own dispatcher fee (0–20%, set by the poster) — it shows on the card beside the poster's name before you claim, and the claiming carrier pays it once for that load; that one is the poster's fee, separate from the RUGGS LLC fee. Fleet owners move a load to the Open Board from its card on their Fleet Board (Move to Open Board, with the reason — fleet full or short on drivers) and can recall it while it's still unclaimed." },
   shipper_portal: { label: "Shipper Portal", blurb: "The Shipper Portal lives in Loads → Shipper Portal (Owner Console → Shipper Portal on desktop). A shipper signs in with the same STONEMILES account and sees ONLY its own loads under its own name — Powered by STONEMILES, dispatch by RUGGS LOGISTICS. Posting is about three clicks: rate, rate confirmation attached (PDF or photo), customer sign-off and offload equipment both confirmed — without those four a load can only save as a draft. Sent loads land in the RUGGS LOGISTICS review queue; dispatch releases, edits, or returns them, and only a release puts the load on the Fleet Board, where it runs the normal claim, sealed POD, and auto-invoice path. The shipper's list shows plain statuses — With dispatch, On the board, Carrier assigned, Picked up, In transit, Delivered — plus the carrier's name, a live tracking link, and their rate con and sealed BOL/POD. No payments happen in the portal, and nothing shipper-facing ever shows a dispatch fee. ACCESS: to gain access / request access, the contact shown on the portal is labelled 'Stonervision team — brokers, shippers & help' — the Stonervision team email, stonervisionteam@gmail.com; shipper and broker portal access runs through the team email, not the RUGGS LOGISTICS DISPATCH SUPPORT email." },
   broker_portal: { label: "Broker Portal", blurb: "The Broker Portal lives in Loads → Broker Portal (Owner Console → Broker Portal on desktop). It's the desk-invited broker counterpart of the Shipper Portal: the app owner / RUGGS LOGISTICS desk invites and approves each broker account from the desk side (Broker accounts → Add broker, attached to the broker contact's STONEMILES username, with the broker's MC number), and the broker posts loads to the OPEN board under its own name and logo. Every broker load lands in the Owner Console review queue first — nothing hits the board until the desk releases it — with the same gates as the Shipper Portal: rate and rate confirmation required (otherwise draft only), customer sign-off and offload-equipment confirmations. Released loads appear on the Open Board (vetted owner operators only) labelled with the broker's name; the broker's list shows plain statuses — With dispatch, On the open board, Carrier assigned, Picked up, In transit, Delivered — plus the carrier's name, live tracking, their rate con and sealed BOL/POD. No payments happen in the portal, and the RUGGS LLC house dispatch fee never shows broker-side — the one fee a poster sets and sees is their OWN dispatcher fee (0–20%, set on their account), which rides their released loads and shows to the claiming carrier on the load before they claim. A DISPATCH company's poster submits into the PLATFORM review queue — the RUGGS LOGISTICS desk releases it platform-side; a dispatch company never releases its own public posts. Freight pay runs direct from the broker to the carrier — RUGGS LLC never touches freight money. ACCESS: to gain access / request access, the contact shown on the portal is labelled 'Stonervision team — brokers, shippers & help' — the Stonervision team email, stonervisionteam@gmail.com; broker and shipper portal access runs through the team email, not the RUGGS LOGISTICS DISPATCH SUPPORT email." },
-  team_portal: { label: "Team Portal", blurb: "The Team Portal is the platform's developer / support desk — it exists ONLY for team seats (developers and support on the STONEMILES team), separate from company owner seats. It lives in the App Menu (☰ → Team Portal). TEAM EMAIL: the Stonervision team's own mailbox is stonervisionteam@gmail.com — THE team email, labelled 'Stonervision team — brokers, shippers & help' wherever it shows as the access/team contact (Broker Portal and Shipper Portal access doors, help/support contacts). Team notices, seat-invite issuance, and consent-session closeouts are addressed from/for the team under this address wherever the app records a team email (the portal header and Team seats tab show it, getTeamAccess returns it as teamEmail, and every team-change notice is stamped with it). The owner's own account keeps its own email; this mailbox is the team's, separate from ruggsllc7@gmail.com, which stays for RUGGS LOGISTICS only. Email transport stays staged — notices queue honestly while no mail provider is connected; the address does not change transport. SEAT ACCESS (owner's lock): the app owner is the ONLY seat holder until he approves an addition, and a new seat is granted ONLY when the invited developer redeems a single-use TEAM INVITE CODE the owner generated for their specific email (format TEAM-XXXX-XXXX-XXXX, its own code type — referral codes MILE-REF-…, beta codes and driver codes MILE-… never grant a team seat, and a team invite code does nothing else; it redeems only from the account whose email on file matches the invited email, and expires in 7 days). Direct grants by username are closed for everyone. The owner issues and revokes invites and revokes seats from Team Portal → Team seats (or Beta Panel → Admin — Team Portal seats); issuing, redeeming, and revoking all land in the audit log, and issuance and redemption notify the owner in-app and by email. A non-seat account opening Team Portal sees only the invite redemption form. There the team can look up any account by name, username, or email and see the ACCOUNT SHELL only — display name, account type, tier, company, seats, account status, signup date, public wallet address — and fix account-level problems: change tier or seats, unlock a stuck account, grant or revoke beta/trial access, approve or suspend shipper and broker portal accounts, and resend invites. The team also works BOTH load boards (Open Board + private Fleet Boards) to catch and resolve double bookings (return a duplicate claim, withdraw a duplicate row, flag a load), hosts platform giveaways on the giveaway board (funded only from verified sources; USD campaigns stay gated on the payment rails), and can send SM Points and $STONER — sends honour the rewards go-live gate and refuse plainly while it's off. Every team change notifies the affected user in-app (Driver tab → “Team changes to your account”) and by email, and lands in the portal's audit log. The team can NEVER see Pay Book entries or totals, pay stubs, documents or photos, load paperwork contents, chats or messages, passwords, wallet keys, seed phrases, or payment credentials — those fields are never in a team response at all. Two approval-gated exceptions exist, both recorded before anything opens. (1) Password and personal-info help runs ONLY on the user's explicit in-app approval — no approval, no change, no help — and even then the team never sees or sets the password; an approved reset is triggered and the user sets their own new PIN. (2) A consent WINDOW can open exactly ONE Pay Book entry, pay stub, or document: the team requests it in words (opens nothing), the user approves in-app, picks the exact item themselves, and separately allows editing (view never implies edit; only a Pay Book entry's deduction lines can be edited). One item, one named seat, 30 minutes, revocable instantly, with a full session record to the user. Passwords themselves, seed phrases, payment credentials, and messages have NO consent path — they never open. There is no “log in as user”: support never impersonates anyone." },
+  team_portal: { label: "Team Portal", blurb: "The Team Portal is the platform's developer / support desk — it exists ONLY for team seats (developers and support on the STONEMILES team), separate from company owner seats. It lives in the App Menu (☰ → Team Portal). TEAM EMAIL: the Stonervision team's own mailbox is stonervisionteam@gmail.com — THE team email, labelled 'Stonervision team — brokers, shippers & help' wherever it shows as the access/team contact (Broker Portal and Shipper Portal access doors, help/support contacts). Team notices, seat-invite issuance, and consent-session closeouts are addressed from/for the team under this address wherever the app records a team email (the portal header and Team seats tab show it, getTeamAccess returns it as teamEmail, and every team-change notice is stamped with it). The owner's own account keeps its own email; this mailbox is the team's, separate from ruggsllc7@gmail.com, which stays for RUGGS LOGISTICS only. Email transport stays staged — notices queue honestly while no mail provider is connected; the address does not change transport. SEAT ACCESS (owner's lock): the app owner is the ONLY seat holder until he approves an addition, and a new seat is granted ONLY when the invited developer redeems a single-use TEAM INVITE CODE the owner generated for their specific email (format TEAM-XXXX-XXXX-XXXX, its own code type — referral codes MILE-REF-…, beta codes and driver codes MILE-… never grant a team seat, and a team invite code does nothing else; it redeems only from the account whose email on file matches the invited email, and expires in 7 days). Direct grants by username are closed for everyone. The owner issues and revokes invites and revokes seats from Team Portal → Team seats (or Beta Panel → Admin — Team Portal seats); issuing, redeeming, and revoking all land in the audit log, and issuance and redemption notify the owner in-app and by email. A non-seat account opening Team Portal sees only the invite redemption form. There the team can look up any account by name, username, or email and see the ACCOUNT SHELL only — display name, account type, tier, company, seats, account status, signup date, public wallet address — and fix account-level problems: change tier or seats, unlock a stuck account, grant or revoke beta/trial access, approve or suspend shipper and broker portal accounts, and resend invites. The team also works BOTH load boards (Open Board + private Fleet Boards) to catch and resolve double bookings (return a duplicate claim, withdraw a duplicate row, flag a load), hosts platform giveaways on the giveaway board (funded only from verified sources; USD campaigns stay gated on the payment rails), and can send SM Points and $STONER — sends honour the rewards go-live gate and refuse plainly while it's off. Every team change notifies the affected user in-app (“Team changes to your account”) and by email, and lands in the portal's audit log. The team can NEVER see Pay Book entries or totals, pay stubs, documents or photos, load paperwork contents, chats or messages, passwords, wallet keys, seed phrases, or payment credentials — those fields are never in a team response at all. Two approval-gated exceptions exist, both recorded before anything opens. (1) Password and personal-info help runs ONLY on the user's explicit in-app approval — no approval, no change, no help — and even then the team never sees or sets the password; an approved reset is triggered and the user sets their own new PIN. (2) A consent WINDOW can open exactly ONE Pay Book entry, pay stub, or document: the team requests it in words (opens nothing), the user approves in-app, picks the exact item themselves, and separately allows editing (view never implies edit; only a Pay Book entry's deduction lines can be edited). One item, one named seat, 30 minutes, revocable instantly, with a full session record to the user. Passwords themselves, seed phrases, payment credentials, and messages have NO consent path — they never open. There is no “log in as user”: support never impersonates anyone." },
   trips: { label: "Trips → Trip sheets", blurb: "Trip sheets live in the Trips screen (More → Trips) — miles by state, pay, sealed proof, and IFTA exports." },
-  hours: { label: "Driver → Hours / HOS", blurb: "Your hours live on the Driver tab — duty status and the HOS clocks are at the top, with the full daily log and log fixes below. On desktop, Owner/Dispatch get the fleet-wide view in Owner Console → Hours." },
-  settlements: { label: "Settlements", blurb: "The Settlement Checker is on the Driver tab (Owner Console → Settlements on desktop) — it compares a settlement against your sealed loads and flags underpayments and missing loads with amounts." },
-  library: { label: "Library", blurb: "The Library is on the Driver tab in the Records & Taxes group — one records home: your delivered loads with their sealed records, statements, state-by-state fuel tax, filings, uploads, and sealed files, each printable, emailable, and downloadable. A delivered load's bill of lading (with its receive-link QR) and signed POD live there too." },
+  hours: { label: "More → Hours / HOS", blurb: "Your hours live under More → My hours, log, points & truck — duty status and the HOS clocks are at the top, with the full daily log and log fixes below. On desktop, Owner/Dispatch get the fleet-wide view in Owner Console → Hours." },
+  settlements: { label: "Settlements", blurb: "The Settlement Checker is in Money → Pay workspace (Owner Console → Settlements on desktop) — it compares a settlement against your sealed loads and flags underpayments and missing loads with amounts." },
+  library: { label: "Library", blurb: "The Library is under More → Records — one records home: your delivered loads with their sealed records, statements, state-by-state fuel tax, filings, uploads, and sealed files, each printable, emailable, and downloadable. A delivered load's bill of lading (with its receive-link QR) and signed POD live there too." },
   detention: { label: "Detention Pay", blurb: "Detention Pay lives on each load's card in the Loads tab — open the load and its Detention Pay tracker is in the details: tap Arrived when you reach the gate and Departed when you leave, and every minute seals into the record. Time past your free-time allowance accrues at your own set rate as an estimate for claims, and the tracker exports a Detention Pay report built from those sealed arrival/departure stamps — the proof a detention invoice needs." },
-  documents: { label: "Documents", blurb: "Your documents live in the Document Vault on the Driver tab — CDL, medical card, and insurance, with renewal reminders. Company paperwork lives in Owner Console → Documents on desktop." },
+  documents: { label: "Documents", blurb: "Your documents live in the Document Vault inside the Library, under More → Records — CDL, medical card, and insurance, with renewal reminders. Company paperwork lives in Owner Console → Documents on desktop." },
   chat: { label: "Chat", blurb: "Chat is under More → Chat — company chat, groups, and DMs. On desktop it's Owner Console → Company Chat." },
   company: { label: "Chat → My company", blurb: "Your company lives in Chat → My company — join with your owner's driver code, or set up your own company there. DRIVER APPLICATIONS: applying as a driver or joining the RUGGS LOGISTICS FAMILY runs through the RUGGS LOGISTICS DISPATCH SUPPORT email, ruggsllc7@gmail.com — the Join a company section shows it as the driver-application / join-the-family contact." },
   milestones_board: { label: "Chat → Milestones Board", blurb: "The Milestones Board sits right under the Chat screen — community posts, rankings, and referral levels." },
@@ -1009,13 +1009,13 @@ const MECA_DEST_INFO: Record<MecaDestId, { label: string; blurb: string }> = {
   plans: { label: "Plans", blurb: "Plans live in the Plans sheet (More → Plans) — Basic, Gold Driver, Diamond Driver, and Owner, with the coin flow. Picking a plan records your choice; billing starts at the app-store release." },
   parking: { label: "Parking", blurb: "Parking opens from the Drive tab's Parking button — stops and rest areas along your route. Every stop and rest area in the planner carries a 'Stop card' button: its parking-space count, amenities (rest areas show restrooms, vending, picnic/pet areas and overnight where tagged), and one-tap routing." },
   saved_pins: { label: "Saved Pins 📍", blurb: "Saved Pins live on the Drive map — tap the 📌 Pins button on the map's right rail, or open the Saved Pins section in the Drive panel. Save a pin from any search result, from a long-press on the map, or from where you're standing; then tap a saved pin to see it on the map, Route to it, rename it, or delete it. Pins are private to your account and follow you across sessions." },
-  safety_academy: { label: "Driver → Safety Academy", blurb: "The Safety Academy is on the Driver tab — 10 courses with short lessons and quizzes; every pass seals into your record." },
+  safety_academy: { label: "More → Safety Academy", blurb: "The Safety Academy is on the Driver tab — 10 courses with short lessons and quizzes; every pass seals into your record." },
   console_dashboard: { label: "Owner Console → Dashboard", blurb: "The Owner Console is the desktop face of this app for Owner/Dispatch seats — on a wide screen it opens with a sidebar: Dashboard, Fleet Map, Load Board, Drivers, Hours, Settlements, Documents, Company Chat, and Settings. The console sidebar shows the RUGGS LOGISTICS desk contact email: ruggsllc7@gmail.com (the RUGGS LOGISTICS owners portal contact, also the driver-application address)." },
   console_fleetmap: { label: "Owner Console → Fleet Map", blurb: "The Fleet Map is in the Owner Console on desktop → Fleet Map — every company truck on one map. A truck appears only while its driver is on duty or on an active trip; off-duty locations stay private." },
   console_drivers: { label: "Owner Console → Drivers", blurb: "Drivers live in the Owner Console on desktop → Drivers — duty status, HOS clocks, and current load for each driver; the owner manages seats there." },
-  road_learning: { label: "Driver → Road learning", blurb: "Road learning lives on the Driver tab — the “Road learning — fixes its own mistakes” panel. It's the app's self-correction layer for road matching and traffic: when the parallel-road detector proves the truck was on a different road beside the route (the service-road case), that stretch is remembered by place and direction, and next time it's recognised sooner; and the truck's own speed judges the traffic paint — flowing freely through a stretch painted heavy counts against that corridor, and after the paint is proven wrong twice there, heavy is downgraded to slow on the map until confirmations earn the trust back. The panel carries the on/off switch — learning is opt-in, off until the driver turns it on, and while off it records and changes nothing, the counts, the remembered stretches (each forgettable on its own), and the corrections log: every time the app caught its own mistake, in plain words. It learns matching and judgement only — it never rewrites its own code and never edits sealed records, miles, or pay. The memory lives on this device only." },
-  si_layer: { label: "Driver → STONEMILES SI", blurb: "STONEMILES SI — the Super Intelligent autonomous layer — lives on the Driver tab, right above Road learning. It runs under the 8 SI Rules set in stone 2026-11-01: (1) public information only, no personal data ever read or accessed; (2) it heals itself — road-matching via Road learning, bad data caught as correction flags, never rewrites of sealed records; (3) it preps and files its own paperwork; (4) it chases its own fuel plan from logged purchases; (5) it preps trip sheets state by state for queued trips without being asked; (6) it vets brokers, shippers, owners, and loads against public records (the official FMCSA SAFER link) BEFORE they post to a board — while SI is on, a board post that fails a HOLD check never reaches the board; (7) duty status is asked by the prompt, never assumed — SI has no duty controls and never touches the prompt; (8) the standard house rules govern and win any collision, and no money ever moves autonomously. The panel carries the master switch, the Run-the-sweep button (one pass does all the prep/chase/catch/vet work and reports counts), the decisions inbox (the only things SI asks a human for, with Approve/Hold and Resolve/Dismiss), a public-records vetting form (company name + MC/USDOT, or a load's lane/rate/miles/weight/freight — personal data is refused before it is stored), the work SI already did, and the 8 rules verbatim." },
-  live_updates: { label: "Driver → Live Updates — App Health", blurb: "Live Updates — App Health & Self-Reporting — lives on the Driver tab, right under STONEMILES SI. It is the app's self-watch (owner order 2026-11-05): the app reports its own crashes and failures here AUTOMATICALLY (error text + screen name only — no location, no documents, no personal data, no third-party tracker; the owner can turn self-reporting off in the panel and automatic reports are then dropped, while manual reports still land). A health check also runs daily and on demand — it verifies the sealed hash chain, EIA fuel-average freshness, Market Pulse freshness, the address-search state, route reliability from the app's own timings, and the open inbox, all from real state. Every failing check opens a report in the failure inbox; a check that passes again clears its own report. Each report travels the fix pipeline: app reports itself → AI diagnoses (a diagnosis + fix plan drafted from the report alone) → fix drafted → tests verify → THE OWNER APPROVES → ships through Play. The app NEVER rewrites its own code and NEVER auto-ships — the owner is the gate. The panel carries the self-reporting switch, the Run-health-check button, the pipeline, the health board, the failure inbox with Diagnose-with-AI and pipeline buttons (Approve fix to ship appears only at the tested step), a manual problem-report form, and the live feed that narrates every check, report, diagnosis, and approval with its time." },
+  road_learning: { label: "More → Road learning", blurb: "Road learning lives on the Driver tab — the “Road learning — fixes its own mistakes” panel. It's the app's self-correction layer for road matching and traffic: when the parallel-road detector proves the truck was on a different road beside the route (the service-road case), that stretch is remembered by place and direction, and next time it's recognised sooner; and the truck's own speed judges the traffic paint — flowing freely through a stretch painted heavy counts against that corridor, and after the paint is proven wrong twice there, heavy is downgraded to slow on the map until confirmations earn the trust back. The panel carries the on/off switch — learning is opt-in, off until the driver turns it on, and while off it records and changes nothing, the counts, the remembered stretches (each forgettable on its own), and the corrections log: every time the app caught its own mistake, in plain words. It learns matching and judgement only — it never rewrites its own code and never edits sealed records, miles, or pay. The memory lives on this device only." },
+  si_layer: { label: "More → STONEMILES SI", blurb: "STONEMILES SI — the Super Intelligent autonomous layer — lives under More, right above Road learning. It runs under the 8 SI Rules set in stone 2026-11-01: (1) public information only, no personal data ever read or accessed; (2) it heals itself — road-matching via Road learning, bad data caught as correction flags, never rewrites of sealed records; (3) it preps and files its own paperwork; (4) it chases its own fuel plan from logged purchases; (5) it preps trip sheets state by state for queued trips without being asked; (6) it vets brokers, shippers, owners, and loads against public records (the official FMCSA SAFER link) BEFORE they post to a board — while SI is on, a board post that fails a HOLD check never reaches the board; (7) duty status is asked by the prompt, never assumed — SI has no duty controls and never touches the prompt; (8) the standard house rules govern and win any collision, and no money ever moves autonomously. The panel carries the master switch, the Run-the-sweep button (one pass does all the prep/chase/catch/vet work and reports counts), the decisions inbox (the only things SI asks a human for, with Approve/Hold and Resolve/Dismiss), a public-records vetting form (company name + MC/USDOT, or a load's lane/rate/miles/weight/freight — personal data is refused before it is stored), the work SI already did, and the 8 rules verbatim." },
+  live_updates: { label: "More → Live Updates — App Health", blurb: "Live Updates — App Health & Self-Reporting — lives on the Driver tab, right under STONEMILES SI. It is the app's self-watch (owner order 2026-11-05): the app reports its own crashes and failures here AUTOMATICALLY (error text + screen name only — no location, no documents, no personal data, no third-party tracker; the owner can turn self-reporting off in the panel and automatic reports are then dropped, while manual reports still land). A health check also runs daily and on demand — it verifies the sealed hash chain, EIA fuel-average freshness, Market Pulse freshness, the address-search state, route reliability from the app's own timings, and the open inbox, all from real state. Every failing check opens a report in the failure inbox; a check that passes again clears its own report. Each report travels the fix pipeline: app reports itself → AI diagnoses (a diagnosis + fix plan drafted from the report alone) → fix drafted → tests verify → THE OWNER APPROVES → ships through Play. The app NEVER rewrites its own code and NEVER auto-ships — the owner is the gate. The panel carries the self-reporting switch, the Run-health-check button, the pipeline, the health board, the failure inbox with Diagnose-with-AI and pipeline buttons (Approve fix to ship appears only at the tested step), a manual problem-report form, and the live feed that narrates every check, report, diagnosis, and approval with its time." },
   route_weather: { label: "Drive → Route weather", blurb: "Route weather lives in the Drive panel, right under the hours-of-service summary — it's route weather, not a city forecast. It samples public weather (Open-Meteo forecasts + National Weather Service alerts, keyless — public information only, SI Rule 1) at points ON your active route — here, 25, 60, and 120 miles ahead of the truck, and your destination — each labelled in miles ahead, with condition, temperature, wind, gusts, and visibility. WIND GUSTS are graded against the driver's own gust decision line (default 35 mph, settable 20–60 mph right in the panel — flatbed-relevant): gusts at or over the line are called out as over your line. TONIGHT AT YOUR STOP pins weather to where the HOS driving clock runs out on this route (the same reachability estimate the parking planner uses; no HOS log yet falls back to the destination; no route falls back to here and SAYS SO) and pairs it with the real stop near that point when one exists — its button opens that stop's stop card (parking count, amenities). With no route set the panel shows current-position weather only and states that plainly. RADAR: the 'Weather radar' switch in Layers & display (and in the panel) draws live NWS NEXRAD precipitation (NOAA/NWS via Iowa State Mesonet public tiles) over the map, and the map pill + Layers note report the tile state honestly — if the tiles don't answer, no overlay is shown and it says unavailable. SI KEEPS IT UPDATED (the driver's order): while SI is on, the panel re-fetches every 10 minutes, on route changes, and every ~5 miles rolled, and decision-grade weather — ice, snow, or thunderstorms ahead, gusts over the threshold, low visibility ahead, severe or freezing weather on tonight's stop — surfaces ONCE per corridor segment per 6-hour window as an SI decisions-inbox item plus a banner; benign weather is silent. While SI is off the panel still works manually (Refresh button, and it fetches when the route changes) but nothing auto-surfaces. ON THE GO MAP (added 2026-11-01 after the driver's 'no weather update' verdict — the panel alone never reached the driving screen): a live weather chip sits on the Go map at bottom-right, in the spot the map's End route button used to hold (End route lives in the pull-up trip tab; the map shows the posted limit only, no own-speed bubble). While turn-by-turn guidance is running, the driving-face restyle (2026-11-24, the driver's Apple Maps reference) takes the chip off the visible surface — it stays mounted and fetching underneath, so the wind advisory and this panel never lose the reading; it returns the moment guidance ends — conditions here plus the ~60-miles-ahead sample on your route, with the update time — and it refreshes on the same 10-minute / route-change / ~5-mile cadence with NO SI gate, so the driving screen always carries current weather; if the feed doesn't answer the chip says 'weather unavailable' with a Retry button. A feed that doesn't answer shows 'weather unavailable' — conditions are never invented." },
   stop_planner: { label: "Drive → Plan my stops", blurb: "The Fuel + Stop Planner lives behind the 'Plan my stops' button on the Drive screen (and in the route panel): one timeline for the whole day — your tank (ELD live when a real ELD fuel feed exists; otherwise your entered tank minus a burn estimate that knows your load weight, always labelled which), the cheapest true-cost fuel stops on the route with FILL / SPLASH / SKIP calls ranked on price, tank, weight-adjusted burn, and remaining miles — load pay only values detour time when a load's pay is actually on file; with no load pay (no load, deadheading, pay not entered) pay drops out entirely, no pay is asked for, and detour time falls back to the driver's Detour time cost setting in the planner (a $/hr they set, or the default: minutes only, no dollar conversion), your 30-minute break point off the HOS break clock (combined with a fuel stop when one lines up, and the plan says so), the stop-for-the-day off the 11h/14h clocks with parking only from real map data, and your own added fuel / rest / sleeper stops — the plan re-checks fuel range and HOS feasibility after every add and flags plainly when a plan stops working. Prices come only from data the app already holds and are labelled estimates. AUTO-ADD (the Settings → Driving switch 'Auto-add stops to my route', ON by default): when a route is planned, those same picks are added to the route itself as waypoints — the best fuel stop by true cost when the tank calls for it (with the estimated saving when the planner's own numbers support one), the 30-minute break stop (folded into the fuel stop when they line up), and a 10-hour rest stop placed before the 11/14 clocks run out, but only when that clock actually runs out on this route. The destination never changes. Each added stop is announced on a banner and a Drive card with its reason and a one-tap Remove (also removable in Plan my stops, where added stops show as on-route), and taking one out re-draws the route without it. If a plan lands while the driver is already rolling, the picks are announced as a pending card and added ONLY on the driver's tap — the app never yanks or silently re-routes a moving driver, and an off-route reroute keeps the stops the driver accepted. A permit-locked corridor route is NEVER auto-added to or altered — the planner says so plainly and its stops stay suggestions. With the switch OFF, behaviour is exactly the old way: suggestions only. Advisory only — it never touches duty status." },
   hill_grade_alerts: { label: "Drive → Hill grade alerts", blurb: "Hill grade alerts live on the Drive (Go) screen and the Cab Mode head unit. When a route is planned, the router's elevation for the route is stored with it (it survives Resume and works fully offline); the app reads the sustained grades out of that elevation and warns on any grade of 4% or more held for at least a third of a mile — 6% or more reads as a strong warning. DOWNHILL: a spoken + banner call about half a mile before the descent ('Downgrade — 6% for 1.2 miles ahead') with your LIVE speed on the banner and a gear-down / brake-check prompt; a heavier rig (by the gross weight on your truck profile) gets the call earlier — three quarters of a mile at 60,000 lbs, a full mile at 75,000 — and a second call lands at the crest. UPHILL: the same advance call ('Climb — 5% for 2.0 miles ahead') so a heavy load expects the slowdown and picks its lane early. While you're ON a grade, a small live readout (current % with an up/down arrow) sits beside the posted-limit sign. Voice rides the normal voice-guidance path — spoken where voice directions are on, banner-only where they're off or muted. The same alert mirrors onto the Cab Mode Head Unit Guidance screen in big type for every tier, and grades ahead also list on its Road alerts screen (full cab version). Safety warnings are never paywalled: the phone Drive screen shows them on every plan. Turn them off in Settings → Driving ('Hill grade alerts', on by default). HONEST LIMIT: a route whose routing answer carried no elevation shows no grades at all — the app never guesses a hill." },
@@ -1029,22 +1029,22 @@ const MECA_DEST_INFO: Record<MecaDestId, { label: string; blurb: string }> = {
   broker_desk: { label: "Broker Desk", blurb: "The Broker Desk is the poster's home — your posted loads with their review status, your poster fee, your totals. It is one section of the Desk now: ask Meca about 'the Desk' for the full rules, stated once there. Dispatcher posters live on My Desk — one desk for the same work, never two." },
   owner_desk: { label: "Owner Desk", blurb: "The Owner Desk is the fleet owner's command screen — review queue, company pipeline, roster, plan, totals — the mobile home of the Owner Console, which keeps the deep work. It is one section of the Desk now: ask Meca about 'the Desk' for the full rules, stated once there." },
   sign_out: { label: "Sign out", blurb: "Sign out lives in Settings → Security & privacy — the 'Account session — this device' card right under the App lock PIN — and in Chat → My company → My social profile. It ends THIS device's session and returns you to the sign-in screen; a signed-out device shows no account data, and your other devices stay signed in. Signing back in always takes a real credential: your app PIN if you've set one, Face ID / fingerprint if it's enrolled on the device, or the full account sign-in — email + password, Google, or a passkey. There is no one-tap way back in, and the full sign-in screen is also where you switch to a different account. For every device at once, the Security Center (same Settings section) carries Sign Out Everywhere." },
-  doc_expiry: { label: "Driver → Document expiry wallet", blurb: "The Document Expiry Wallet is on the Driver tab — it tracks the dates that can park the truck from the expiry dates YOU entered. Your three credentials — CDL, medical card, and TWIC (the TWIC date lives on your social profile) — get credential alerts at 60, 30, and 7 days out plus an expired state, shown at the top of the Driver tab and in the wallet; each alert can be dismissed for that round only (the next mark reminds you again, and a renewed card restarts the watch). The wallet's other dates (vehicle registration, insurance, the annual DOT inspection) alert at 30, 14, and 7 days out. The document files themselves live in the Document Vault right below it. Alerts are in-app only — the app sends no push notifications." },
-  owed_board: { label: "Driver → Who owes me", blurb: "The 'Who owes me' board is on the Driver tab — every delivered (POD-sealed) load whose pay hasn't been recorded yet, oldest first, with days outstanding and aging: freight plus any sealed claim events (TONU / layover / driver assist), minus the payments you've recorded against it. Recording a payment is a record only — the board tracks what's owed; it sends no invoices and moves no money. A load leaves the board when its recorded payments cover what's owed." },
-  true_rate: { label: "Driver → True rate", blurb: "The True Rate panel is on the Driver tab — for every load with pay and miles on file it divides TOTAL pay by ALL miles (loaded + deadhead, the empty run to the pickup included), and shows a net-after-fuel figure: from fuel logged against that load where it exists, otherwise an estimate from your logged fuel purchases' average price and your truck's MPG, labelled an estimate plainly. With no logged fuel price anywhere, no net figure is shown — a fuel cost is never fabricated. If you've saved YOUR factoring % and/or dispatcher % (Settings → My pay — your own costs, never platform fees), each load also shows those two deductions and a net-after-fees rate figured from them. Deadhead miles are recorded per load right in the panel (or scored before booking in the Worth-It Advisor)." },
-  claims_log: { label: "Driver → TONU + layover logger", blurb: "The TONU + Layover Logger is on the Driver tab — one-tap claim events (TONU — truck ordered, not used; layover; driver assist) with the amount YOU enter, timestamped and sealed into the load's record, riding its exports and counting on the Who-owes-me board until the load is paid. It sits BESIDE Detention Pay, which keeps its own arrival/departure tracker on each load — the two never double up." },
+  doc_expiry: { label: "Money → Document expiry wallet", blurb: "The Document Expiry Wallet is on the Money tab → Records — it tracks the dates that can park the truck from the expiry dates YOU entered. Your three credentials — CDL, medical card, and TWIC (the TWIC date lives on your social profile) — get credential alerts at 60, 30, and 7 days out plus an expired state, shown at the top of the Driver tab and in the wallet; each alert can be dismissed for that round only (the next mark reminds you again, and a renewed card restarts the watch). The wallet's other dates (vehicle registration, insurance, the annual DOT inspection) alert at 30, 14, and 7 days out. The document files themselves live in the Document Vault right below it. Alerts are in-app only — the app sends no push notifications." },
+  owed_board: { label: "Money → Who owes me", blurb: "The 'Who owes me' board is on the Money tab — every delivered (POD-sealed) load whose pay hasn't been recorded yet, oldest first, with days outstanding and aging: freight plus any sealed claim events (TONU / layover / driver assist), minus the payments you've recorded against it. Recording a payment is a record only — the board tracks what's owed; it sends no invoices and moves no money. A load leaves the board when its recorded payments cover what's owed." },
+  true_rate: { label: "Money → True rate", blurb: "The True Rate panel is on the Money tab — for every load with pay and miles on file it divides TOTAL pay by ALL miles (loaded + deadhead, the empty run to the pickup included), and shows a net-after-fuel figure: from fuel logged against that load where it exists, otherwise an estimate from your logged fuel purchases' average price and your truck's MPG, labelled an estimate plainly. With no logged fuel price anywhere, no net figure is shown — a fuel cost is never fabricated. If you've saved YOUR factoring % and/or dispatcher % (Settings → My pay — your own costs, never platform fees), each load also shows those two deductions and a net-after-fees rate figured from them. Deadhead miles are recorded per load right in the panel (or scored before booking in the Worth-It Advisor)." },
+  claims_log: { label: "Money → TONU + layover logger", blurb: "The TONU + Layover Logger is on the Money tab — one-tap claim events (TONU — truck ordered, not used; layover; driver assist) with the amount YOU enter, timestamped and sealed into the load's record, riding its exports and counting on the Who-owes-me board until the load is paid. It sits BESIDE Detention Pay, which keeps its own arrival/departure tracker on each load — the two never double up." },
   facility_memory: { label: "Loads → Facility memory", blurb: "Facility Memory lives inside the Load Worth-It Advisor on the Loads tab, and as a 'What to expect here' card inside each load's dock helper. It's built ONLY from your own sealed history: every facility where you've sealed a detention arrival + departure, with your average dwell, detention past the 2-hour free time, how your last arrival compared to the appointment, the lumper fee you recorded, and your own check-in note. No crowdsourced reviews, no other drivers' data — a facility you've never sealed a visit at shows honestly as no history." },
-  scale_tickets: { label: "Driver → Scale tickets", blurb: "Scale Tickets are on the Driver tab — log the weights off a scale ticket (steer / drive tandems / trailer tandems, gross figured for you, over-80,000 flagged) or snap the ticket photo; either way it fingerprints and seals. Attach the ticket to a load and it seals into that load's record and rides the load's exports. Every weight is driver-entered — you type what the ticket says; nothing pretends a sensor read it." },
+  scale_tickets: { label: "More → Scale tickets", blurb: "Scale Tickets are under More → Truck & trailer — log the weights off a scale ticket (steer / drive tandems / trailer tandems, gross figured for you, over-80,000 flagged) or snap the ticket photo; either way it fingerprints and seals. Attach the ticket to a load and it seals into that load's record and rides the load's exports. Every weight is driver-entered — you type what the ticket says; nothing pretends a sensor read it." },
   scale_finder: { label: "Drive → Explore → Scales", blurb: "The Scale Finder is the Scales chip on the Drive map (Explore): CAT Scale locations by brand, public weighbridges and weigh stations, and truck stops the map data tags as having scales — all from OpenStreetMap, the same map data as the other Explore chips. Locations only: the map data carries no live open/closed status for scales, and none is claimed. Tap a pin, then Route." },
-  tax_records: { label: "Driver → Tax records", blurb: "Tax Records are on the Driver tab — your year at a glance: expenses grouped by the tax category YOU confirmed on each one (fuel, maintenance, tolls, parking, meals, supplies, and the rest), the year's fuel purchases kept separate so nothing double-counts, and the per-diem day counter: days out counted automatically from your sealed trip records. Per-diem is an owner-operator / 1099 deduction — W-2 company drivers cannot claim it (removed by the 2017 tax law change) — and the summary is a record for tax prep, not tax advice; no deduction amount is figured. The whole year downloads as one packet for your tax preparer." },
+  tax_records: { label: "More → Tax records", blurb: "Tax Records are in the Library, under More → Records — your year at a glance: expenses grouped by the tax category YOU confirmed on each one (fuel, maintenance, tolls, parking, meals, supplies, and the rest), the year's fuel purchases kept separate so nothing double-counts, and the per-diem day counter: days out counted automatically from your sealed trip records. Per-diem is an owner-operator / 1099 deduction — W-2 company drivers cannot claim it (removed by the 2017 tax law change) — and the summary is a record for tax prep, not tax advice; no deduction amount is figured. The whole year downloads as one packet for your tax preparer." },
   tax_worksheet: { label: "Library → Tax worksheet", blurb: "The Tax Worksheet lives in the Library, right under Tax records — the full paper-style worksheet on one page, built only from your own records, with W-2 and 1099 in separate lanes and the W-2 warning printed on its face. It downloads as a packet for your tax preparer and files itself in the Library's Filings. A record for tax prep, not tax advice. The full per-diem / W-2 rule is stated once, under Tax records." },
   night_parking: { label: "Drive → Explore → Night Parking", blurb: "The Night Parking layer is the Night Parking chip on the Drive map (Explore): truck parking, rest areas, and truck services from the map data (OpenStreetMap) in one layer. In the Stop Planner, the Night parking section lists the route stops the map data tags with truck parking nearest to where your driving clock runs out, and the full Parking planner (Gold) scans rest areas and services around you. Space counts are lot sizes from map tags — there is NO live availability feed, so nothing anywhere claims a space is free." },
-  ifta: { label: "Driver → IFTA estimator", blurb: "The IFTA estimator is IFTA Complete at the top of the Driver tab — a running quarterly estimate from your sealed per-state miles and your logged fuel purchases: tax owed per state = (state miles ÷ MPG) × the state's rate, minus the tax you already paid on fuel bought in that state. Rates come from the real published IFTA, Inc. fuel tax matrix, 4th quarter 2026 (matrix dated October 15, 2026, updated November 5, 2026; not final until December 4, 2026), and the panel prints that as-of label. A jurisdiction whose rate isn't loaded (Alaska, Hawaii, DC — not IFTA members) reads 'rate not loaded' and stays out of the totals. The whole panel is labelled an estimate for planning — not a filing." },
-  maintenance: { label: "Driver → Maintenance countdown", blurb: "The Maintenance Countdown is on the Driver tab — odometer-based service tracking for oil, tires, brakes, and the annual DOT inspection. You set each interval and the odometer (or date) at the last service; the miles-remaining readout runs off the newest odometer the app already records (your fuel log, DVIRs, and daily logs), with due-soon, due, and overdue states. The DOT annual can run date-based on the 12-month rule. The starting intervals shown are labelled defaults — yours to change to your truck's spec." },
-  maintenance_log: { label: "Driver → Maintenance log", blurb: "The Maintenance Log is on the Driver tab, right under the Maintenance Countdown — the full record of every service and repair on your truck: date, odometer, category, what was done, the shop, the cost, when it's next due, and your notes, each entry sealed. Every entry carries its kind — a scheduled service / PM or a repair that came up — plus the parts used (name + part number) and, on an oil change, the oil brand and weight. Receipts and paperwork (photos or PDFs) attach to an entry and download from it any time — the same document storage as the Document Vault. The whole thing — your truck's identity and specs (Settings → Truck → My Truck) over the full log — downloads as one truck record (spreadsheet or printable text) from the panel's Download truck record button. One entry on its own downloads as a Maintenance Sheet — the clean one-page PDF (or text) record, truck identity over the work, parts, performer, and cost, made to send a carrier from the entry's Maintenance sheet button. A fleet's owner and dispatch seats see the same records for every truck in the panel's Fleet maintenance list, filterable per truck; a driver's own log stays theirs alone." },
-  detention_timer: { label: "Driver → Detention timer", blurb: "The Detention Timer is on the Driver tab, in the money section right under the claims log — the sealed dock clock. Tap ARRIVE when you reach the gate (pickup, delivery, or a standalone stop, with or without a load attached) and the clock snapshots the load's appointment time and your free/grace time — 2 hours by default, adjustable per visit. Tap DONE when the dock releases you and the visit seals into the same tamper-evident chain as everything else: arrival, appointment, departure, total wait, and the time past your free time. Everything shows as TIME only — the app never prices detention; your own agreement sets the rate. Each sealed visit downloads a proof in the app's receiver-copy style: times and place only, never a rate or an amount. A sealed delivery detention also protects your on-time standing: time provably spent detained at the destination past your appointment is not counted against you in the points on-time rule." },
-  points_lanes: { label: "Driver → SM Points — How to earn", blurb: "Beyond the daily table, SM Points pay through THREE LANES, all computed by the server from sealed records — never from a self-report alone — and only on paying seats (Gold / Diamond / Owner; seats included free with a fleet don't earn them). LANE 1, Drive well: lifetime sealed-miles milestones (10,000 / 50,000 / 100,000), +100 for every 5 sealed loads delivered on time in a row, +25 for a day logged with a clean pre-trip inspection (no defects), +150 for a full Mon–Sun week with zero HOS violations in the sealed duty log. LANE 2, Feed the map: a road report (parking, scale open/closed, hazard, closure) or fuel price report pays +20 ONLY when another driver backs it up at the same spot — a GPS confirm or a matching report within 4 hours; you can't back up your own report, contradicted reports earn nothing, and at most 5 Lane 2 awards land per day. LANE 3, Grow it: +500 when a broker or shipper you brought in (your referral code on their desk-created account) posts their first load to a board, +100 for the first sealed load ever on a city-to-city lane, +250 for Founding Testers active on 10 of their first 14 days. Every award lands in the points history with its reason and lane; voiding the record behind an award reverses it. The lanes block sits inside the SM Points panel on the Driver tab, under the daily table. Points are points — the lanes never attach a cash value to them." },
-  breakdown_log: { label: "Driver → Breakdown mode", blurb: "Breakdown Mode has two halves. For help NOW: the Drive screen's Breakdown button finds the nearest repair shops, tow services, and safe parking from the app's map data, with your coordinates big and copyable. For the record: the Breakdown Log on the Driver tab times the downtime (start/end), collects the cost entries (tow, repair, parts, hotel), seals it all, and exports it in the shape warranty and claim paperwork needs. It logs and locates — it dispatches nobody and pays nobody." },
+  ifta: { label: "Money → IFTA estimator", blurb: "The IFTA estimator is IFTA Complete in Money → Truck — a running quarterly estimate from your sealed per-state miles and your logged fuel purchases: tax owed per state = (state miles ÷ MPG) × the state's rate, minus the tax you already paid on fuel bought in that state. Rates come from the real published IFTA, Inc. fuel tax matrix, 4th quarter 2026 (matrix dated October 15, 2026, updated November 5, 2026; not final until December 4, 2026), and the panel prints that as-of label. A jurisdiction whose rate isn't loaded (Alaska, Hawaii, DC — not IFTA members) reads 'rate not loaded' and stays out of the totals. The whole panel is labelled an estimate for planning — not a filing." },
+  maintenance: { label: "Money → Maintenance countdown", blurb: "The Maintenance Countdown is on the Money tab → Truck — odometer-based service tracking for oil, tires, brakes, and the annual DOT inspection. You set each interval and the odometer (or date) at the last service; the miles-remaining readout runs off the newest odometer the app already records (your fuel log, DVIRs, and daily logs), with due-soon, due, and overdue states. The DOT annual can run date-based on the 12-month rule. The starting intervals shown are labelled defaults — yours to change to your truck's spec." },
+  maintenance_log: { label: "Money → Maintenance log", blurb: "The Maintenance Log is on the Money tab → Truck, right under the Maintenance Countdown — the full record of every service and repair on your truck: date, odometer, category, what was done, the shop, the cost, when it's next due, and your notes, each entry sealed. Every entry carries its kind — a scheduled service / PM or a repair that came up — plus the parts used (name + part number) and, on an oil change, the oil brand and weight. Receipts and paperwork (photos or PDFs) attach to an entry and download from it any time — the same document storage as the Document Vault. The whole thing — your truck's identity and specs (Settings → Truck → My Truck) over the full log — downloads as one truck record (spreadsheet or printable text) from the panel's Download truck record button. One entry on its own downloads as a Maintenance Sheet — the clean one-page PDF (or text) record, truck identity over the work, parts, performer, and cost, made to send a carrier from the entry's Maintenance sheet button. A fleet's owner and dispatch seats see the same records for every truck in the panel's Fleet maintenance list, filterable per truck; a driver's own log stays theirs alone." },
+  detention_timer: { label: "Money → Detention timer", blurb: "The Detention Timer is on the Money tab, right under the claims log — the sealed dock clock. Tap ARRIVE when you reach the gate (pickup, delivery, or a standalone stop, with or without a load attached) and the clock snapshots the load's appointment time and your free/grace time — 2 hours by default, adjustable per visit. Tap DONE when the dock releases you and the visit seals into the same tamper-evident chain as everything else: arrival, appointment, departure, total wait, and the time past your free time. Everything shows as TIME only — the app never prices detention; your own agreement sets the rate. Each sealed visit downloads a proof in the app's receiver-copy style: times and place only, never a rate or an amount. A sealed delivery detention also protects your on-time standing: time provably spent detained at the destination past your appointment is not counted against you in the points on-time rule." },
+  points_lanes: { label: "More → SM Points — How to earn", blurb: "Beyond the daily table, SM Points pay through THREE LANES, all computed by the server from sealed records — never from a self-report alone — and only on paying seats (Gold / Diamond / Owner; seats included free with a fleet don't earn them). LANE 1, Drive well: lifetime sealed-miles milestones (10,000 / 50,000 / 100,000), +100 for every 5 sealed loads delivered on time in a row, +25 for a day logged with a clean pre-trip inspection (no defects), +150 for a full Mon–Sun week with zero HOS violations in the sealed duty log. LANE 2, Feed the map: a road report (parking, scale open/closed, hazard, closure) or fuel price report pays +20 ONLY when another driver backs it up at the same spot — a GPS confirm or a matching report within 4 hours; you can't back up your own report, contradicted reports earn nothing, and at most 5 Lane 2 awards land per day. LANE 3, Grow it: +500 when a broker or shipper you brought in (your referral code on their desk-created account) posts their first load to a board, +100 for the first sealed load ever on a city-to-city lane, +250 for Founding Testers active on 10 of their first 14 days. Every award lands in the points history with its reason and lane; voiding the record behind an award reverses it. The lanes block sits inside the SM Points panel under More → My hours, log, points & truck, under the daily table. Points are points — the lanes never attach a cash value to them." },
+  breakdown_log: { label: "Money → Breakdown mode", blurb: "Breakdown Mode has two halves. For help NOW: the Drive screen's Breakdown button finds the nearest repair shops, tow services, and safe parking from the app's map data, with your coordinates big and copyable. For the record: the Breakdown Log on the Driver tab times the downtime (start/end), collects the cost entries (tow, repair, parts, hotel), seals it all, and exports it in the shape warranty and claim paperwork needs. It logs and locates — it dispatches nobody and pays nobody." },
   trailer_tools: { label: "Loads → Trailer tools", blurb: "The Trailer Package lives in the Loads tab → 'Trailer tools' panel, and inside each load's details. It hangs off the ONE trailer profile on the truck profile (Settings → Truck → Trailer type, or the picker at the top of the Trailer tools panel): Dry Van, Reefer, Flatbed, Step Deck, or RGN — one active profile per truck, switchable any time; the profile tunes default heights, which tools surface first, and the pre-trip checklist. The tools: REEFER COLD-CHAIN LOG (reefer loads — setpoint + the driver's own ± band, temperature check-ins the DRIVER types in at stops, sealed into the load's record with time and location and carried in the load's paperwork export; every temp is driver-entered — the app has NO reefer sensor feed and never calls them sensor readings; a check outside the band warns on the spot). SECUREMENT CALCULATOR (flatbed / step deck first) — the published FMCSA general-freight minimums: 49 CFR 393.110 tiedown counts by article length & weight, blocked vs unblocked, and 393.106(d)'s aggregate working load limit of at least 50% of cargo weight (indirect tiedowns count full WLL, direct count half); labelled a planning guide, not legal advice, and special freight (logs, coils, paper rolls, pipe, autos, boulders) is out of its scope. LOADED-HEIGHT TRACKER (flatbed / step deck / RGN) — the driver records the load's actual loaded height on the load, and THAT height drives the trip's low-bridge alerts while it's set; the truck profile's empty height is the fallback and the app labels which height is in use. AXLE WEIGHT & SPACING CALCULATOR (RGN / heavy haul) — the federal Bridge Formula, 23 CFR 658.17: allowed vs actual per axle group (single 20,000 lb, tandem ≤8 ft apart 34,000 lb, gross 80,000 lb), planning guidance that sits beside Permit Mode and never replaces a permit. DOCK HELPER (all trailers, dry van first) — delivery appointment, dock door, lumper fee, and the lumper receipt scan filed on the load record. PRE-TRIP INSPECTION — the checklist for the active trailer type (reefer unit & setpoint for reefer, deck/chains/winches for flatbed, neck & hydraulics for RGN, doors & seals for van), defects noted per item, an optional photo, sealed into the record. HIGH-WIND ADVISORY — on the Drive (Go) screen, when gusts reach the 40 mph advisory threshold AND the trailer is an empty dry van or reefer, a blow-over-risk advisory shows; it labels itself a STONEMILES advisory, not an official warning. All trailer tools are core driver tools on every plan — nothing here moves money." },
   atlas: { label: "Atlas", blurb: "The Atlas lives under More → Atlas — a state-by-state road reference built into the app: one page for each of the 50 states with weight limits, length & width basics, low-clearance highlights, weigh/inspection stations, and state DOT and highway patrol contacts. The federal Interstate baseline prints on every page — 80,000 lb gross, 20,000 lb single axle, 34,000 lb tandem, 102-inch width — and a state note is added only where a state's own rule is a well-established public fact (Michigan's 164,000 lb axle-table law, Maine and Vermont's 100,000 lb Interstate exception, California's 40-ft and Florida's 41-ft kingpin rules, New York City's 55-ft length cap); every other entry is labelled 'Federal standard — verify state specifics before you roll.' Low-clearance highlights name only famous, sourced traps (Durham's Can Opener bridge, New York's car-only parkways, Boston's Storrow Drive) — everything else points at the real OpenStreetMap clearance tags the Drive map reads around the truck, and no clearance is ever invented. Weigh stations are NOT a second list inside the Atlas: the state page hands you to the app's one station list on the Drive screen, with the same driver-reported OPEN/CLOSED status. Phone numbers print only where the agency's real published line is verified (Caltrans and the CHP in California, TxDOT in Texas, and the cell-phone patrol lines in Florida, Georgia, Missouri, and Ohio); everywhere else the number is omitted rather than guessed, and 511 reaches travel information in most states. The Atlas is BUNDLED and STATIC — it works fully offline in dead zones, on every plan tier (a core driver safety reference, never paywalled), and every page carries the standing label: 'Reference only — posted signs, your permit, and your ELD govern.' Ask for a state by name — 'open the Texas atlas page' — and the Take me there jump lands on that state's page." },
   sign_check: { label: "Drive → Sign-check", blurb: "Sign-check lives in the Drive panel, right under Route weather — and its prompts pop on the driving screen AND on the Go map on their own while you roll. TIMING (x's order 2026-11-03): every big prompt — this sign prompt, the exit card, and the weigh station OPEN/CLOSED prompt — shows for 5 SECONDS then disappears on its own; it never re-fires for the same sign or station on the same pass, a new event replaces a showing one instead of stacking, and if the weigh prompt gets no tap it records nothing. THE FEATURE (driver's order, 2026-11-01): when the route's next maneuver is a highway SPLIT inside 2 miles — the fork where one branch goes east and the other west — the ACTUAL ROAD SIGN pops up big: an Interstate or US shield drawn the way the gantry sign reads (route + cardinal, e.g. I-10 WEST), the lane the routing data calls for (e.g. RIGHT LANE), any exit number the data returned, and the countdown to the split; it also speaks once entering the window and once at the split ('Sign ahead — follow the sign for I-10 West, right lane'). The point is the driver's own case: a westbound run whose road bends EAST for a stretch — you follow the SIGN (I-10 West), not your compass heading, so you don't blow past the west exit on the bend. It is NOT a wrong-way alarm: the truck's heading is never judged. EXITS (added the same night): an exit maneuver cards at sign scale within 2 miles — exit number big, branch and toward-town from the routing data — on the Go map and the Drive screen both. TURNS: the giant TURN AHEAD turn card was REMOVED on the driver's verdict (2026-11-03) — it duplicated the slim top instruction bar and covered half the map; an ordinary turn now rides that slim top bar alone (turn arrow, distance, street name, plus the trip readout — minutes left, miles left, ETA — in the same bar), and no card renders in its place. HONESTY: the shield, lane, exit, and street are parsed ONLY from the route's own routing data (the maneuver's exit branch / street names / instruction wording) — a split whose data carries a route number but NO direction gets NO sign prompt (the direction is never guessed from heading or geometry, which on that bend would point the wrong way), a maneuver with no side in the data claims no lane, and a turn onto an unnamed road gets no card (the banner already says it; nothing is invented to fill the space). The parked Drive-panel section shows the NEXT signed split ahead on the active route at any distance; with none, it says so and shows one labelled EXAMPLE shield (the driver's I-10 West case) purely to teach the format — the example is never a live instruction. THE DOCKED SIGN BOARD (added 2026-11-05): inside about a mile of an exit or signed branch whose routing data carries sign fields, the top of the Drive map becomes a docked gantry board in the Rand McNally style — yellow EXIT tab, route shield, destination towns, distance — slim from a mile out, full size inside the last ~0.3 miles, gone the moment you pass the point; one tap on it shrinks it to a one-line strip until the next maneuver. It DOCKS to the top edge and the map re-frames below it, so your position and the road ahead always sit in the open area under the board, never behind it. After dark it dims itself to a night level (real sunset where you are). The lane strip under the full board shows ONLY when the routing data carries lane records — today's routing data carries none, so no strip appears and lanes are never invented. Two smart chips ride the slim strip only when their data is real: the next weigh station ahead with its current reported OPEN/CLOSED status, and the next bridge whose clearance the map data tags, measured against your truck profile's height (a short one warns TOO LOW). PERMIT LOADS: with a filed permit active (Diamond) while you are NOT driving its approved route, the board turns red at a signed exit — EXIT NOT ON YOUR APPROVED ROUTE, with the road the permit route stays on when the permit names one. Plain turns and merges never get a board — they ride the slim top bar as always — and a maneuver with no sign data keeps the old presentations; no board is ever guessed." },
@@ -3051,7 +3051,7 @@ export function App() {
   // Money are the working tabs; everything else lives under More. The
   // routes/stops/trips/chat/driver values remain as destinations the More
   // tab and in-app links open directly.
-  const [tab, setTab] = useState<"today" | "drive" | "routes" | "stops" | "loads" | "trips" | "chat" | "driver" | "money" | "calendar" | "more">("today");
+  const [tab, setTab] = useState<"today" | "drive" | "routes" | "stops" | "loads" | "trips" | "chat" | "money" | "calendar" | "more">("today");
   // Today → Open Chat deep link: bumping the nonce tells ChatPanel to
   // open the STONEMILES Open Chat room (the one global room) directly.
   const [chatFocusNonce, setChatFocusNonce] = useState(0);
@@ -3119,14 +3119,12 @@ export function App() {
   // or live search (same Nominatim plumbing as everywhere else).
   const [showRoutePlanner, setShowRoutePlanner] = useState(false);
   // Inspection checklists: a Today (or elsewhere) button picks the kind
-  // and lands the driver on the Driver tab's DVIR panel, form pre-set.
+  // and lands the driver on the More tab's DVIR door, form pre-set.
   const [dvirFocus, setDvirFocus] = useState<{ kind: "pretrip" | "posttrip"; n: number } | null>(null);
   const openDvirChecklist = (kind: "pretrip" | "posttrip") => {
     setDvirFocus({ kind, n: Date.now() });
-    setTab("driver");
-    setTimeout(() => {
-      document.getElementById("dvir-checklists")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 120);
+    setTab("more");
+    scrollToAnchor("dvir-checklists", 400);
   };
   // Remark → checklist (owner addition 2026-11-15): a duty change
   // sealed with the "Pre-trip inspection" / "Post-trip inspection"
@@ -3529,6 +3527,10 @@ export function App() {
   // the full calendar. Phase 4 moves the calendar under More; every
   // caller goes through here so the move is a one-line change.
   const openFullCalendar = () => { tapFx(); setTab("calendar"); };
+  // SIMPLIFICATION (Phase 2, 2026-12-02): the full HOS log lives in
+  // the More door "My hours, log, points & truck" now — the Drive
+  // panel's clocks and Today's rings open it in one tap from here.
+  const openHosFull = () => { tapFx(); setTab("more"); scrollToAnchor("hos-log", 700); };
 
   // The Money tab's sections own the money anchors: a jump to any of
   // them lands on the Money tab with the right section showing.
@@ -3559,7 +3561,7 @@ export function App() {
     },
     goVault: () => {
       setShowOnboarding(false);
-      setTab("driver");
+      setTab("more");
       scrollToAnchor("doc-vault");
     },
     goEld: () => {
@@ -3569,7 +3571,7 @@ export function App() {
     },
     goAcademy: () => {
       setShowOnboarding(false);
-      setTab("driver");
+      setTab("more");
       scrollToAnchor("safety-academy");
     },
     goOwnerPortal: () => {
@@ -8215,7 +8217,7 @@ export function App() {
       setRoutingState("idle");
       setPermitFocusId(permit.id);
       setPermitFocusNonce((n) => n + 1);
-      setTab("driver");
+      setTab("more");
       scrollToAnchor("permits", 80);
       setBanner(
         `Permit route couldn't be matched to the road network — ${why} Nothing was substituted: no fastest route is standing in for the approved one. The permit's full docket is open below — drive by the printed route on the permit itself.`,
@@ -10765,7 +10767,7 @@ export function App() {
             }
           : "tax-year summary not loaded yet",
         scaleTicketsAndFinder:
-          "Scale tickets live on the Driver tab (log weights or a ticket photo, attach to a load to seal it into that load's record + exports; weights are driver-entered). The Scale Finder is the Scales chip in Drive → Explore: CAT Scale, weighbridges, and truck stops tagged with scales, from OpenStreetMap — locations only, no live status.",
+          "Scale tickets live under More → Truck & trailer (log weights or a ticket photo, attach to a load to seal it into that load's record + exports; weights are driver-entered). The Scale Finder is the Scales chip in Drive → Explore: CAT Scale, weighbridges, and truck stops tagged with scales, from OpenStreetMap — locations only, no live status.",
         nightParking:
           "Night parking: the Night Parking chip in Drive → Explore layers truck parking + rest areas + truck services from OpenStreetMap; the Stop Planner's Night parking section lists route stops the map data tags with truck parking nearest the HOS clock-out point. Space counts are lot sizes from map tags — there is NO live availability feed and no space is ever claimed free.",
         routeWeatherCoverage:
@@ -10869,7 +10871,7 @@ export function App() {
             rulesVersion: siStateQuery.data.rulesVersion,
             pendingDecisions: siStateQuery.data.pendingDecisions + siStateQuery.data.pendingVetting,
             recentWork: siStateQuery.data.events.slice(0, 5).map((e) => `${e.kind}: ${e.title} (${e.status})`),
-            note: "STONEMILES SI autonomous layer (Driver tab → STONEMILES SI panel, above Road learning). The 8 SI Rules: public information only / no personal data; self-healing (road learning + bad-data flags, never sealed rewrites); paperwork prep; fuel-plan chase; trip sheets prepped state by state; vetting of brokers/shippers/owners/loads against public records before board posts (a HOLD while SI is on stops the post); duty status is asked by the prompt, never assumed — SI never touches duty; standard house rules govern and win any collision; no autonomous money moves. SI surfaces decisions only.",
+            note: "STONEMILES SI autonomous layer (More → STONEMILES SI panel, above Road learning). The 8 SI Rules: public information only / no personal data; self-healing (road learning + bad-data flags, never sealed rewrites); paperwork prep; fuel-plan chase; trip sheets prepped state by state; vetting of brokers/shippers/owners/loads against public records before board posts (a HOLD while SI is on stops the post); duty status is asked by the prompt, never assumed — SI never touches duty; standard house rules govern and win any collision; no autonomous money moves. SI surfaces decisions only.",
           }
         : "unavailable",
       loadTracker: (loadsQuery.data?.loads ?? []).slice(0, 8).map((l) => ({
@@ -10901,14 +10903,14 @@ export function App() {
         brokerPortalNote: "The Broker Portal (Loads → Broker Portal; Owner Console → Broker Portal on desktop) is the desk-invited broker counterpart of the Shipper Portal. The DESK (app owner / RUGGS LOGISTICS Owner-Dispatch seats) invites and approves broker accounts — Broker accounts → Add broker, attached to the broker contact's STONEMILES username, with the broker's MC number. A broker posts loads to the OPEN board under its own name and logo and sees ONLY its own loads (server-side wall). Posting needs the rate, the rate confirmation attached, customer sign-off, and offload equipment confirmed; without any one, draft only. Sent loads land in the Owner Console review queue; dispatch releases (to the Open Board), edits, or returns with a note. NOTHING broker-facing shows any dispatch fee or percentage, no payments happen in the portal, and freight pay runs direct from the broker to the carrier — RUGGS LLC never touches freight money. Mode 'broker' = linked broker, 'desk'/'both' = desk seat, 'none' = no portal; the portal screen explains invitation status. ACCESS CONTACT: the portal's request-access contact is labelled 'Stonervision team — brokers, shippers & help' — the Stonervision team email, stonervisionteam@gmail.com (the brokers, shippers & help lane).",
         teamPortalIsTeam: teamAccessQuery.data?.isTeam ?? false,
         teamPortalRole: teamAccessQuery.data?.role ?? null,
-        teamPortalNote: "The Team Portal (App Menu → Team Portal) is the platform developer / support desk and resolves ONLY for team seats — separate from company owner seats; its actions refuse non-seats server-side. SEATS ARE INVITE-ONLY (owner's lock): the app owner is the only seat holder until he approves an addition; a new seat is granted ONLY by redeeming a single-use owner-issued TEAM invite code (TEAM-XXXX-XXXX-XXXX) tied to one specific email, redeemable only from the account whose email on file matches it, expiring in 7 days. Direct grants by username are closed for everyone; referral (MILE-REF-…), beta, and driver (MILE-…) codes NEVER grant a team seat, and a team invite code does nothing else. TEAM EMAIL: stonervisionteam@gmail.com is the Stonervision team's own mailbox — THE team email, labelled 'Stonervision team — brokers, shippers & help' wherever it shows as the access/team contact, returned as teamEmail by getTeamAccess and stamped on every team-change notice; team notices, invite issuance, and consent closeouts are addressed from/for the team under it. The owner's own account keeps its own email, and ruggsllc7@gmail.com stays for RUGGS LOGISTICS only, never a team address. Mail transport is unchanged and staged (queued honestly while no provider is connected). Only the owner can issue/revoke invites or revoke a seat (Team Portal → Team seats, or Beta Panel → Admin — Team Portal seats); issuance and redemption land in the audit log and notify the owner in-app and by email under the team mailbox. A non-seat account opening Team Portal sees ONLY the invite redemption form — no portal content. The team works on ACCOUNT SHELLS only (display name, account type, tier, company, seats, status, signup date, public wallet address): change tier or seats, unlock a stuck account, grant/revoke beta or trial access, approve/suspend shipper and broker portal accounts, resend invites. The team also sees BOTH load boards (open + private fleet) and resolves double bookings (return duplicate claim / withdraw duplicate row / flag), hosts platform giveaways on the giveaway board (Owner Giveaway rules: drafts, commitment-sealed random draws, funding only from verified sources — $STONER from the Reward Wallet's real balance; USD campaigns stay gated on the payment rails), and can send SM Points / $STONER to an account — sends honour the rewards go-live gate (admin points_conversion_live; OFF until the Nov 20 launch + owner's go-live word) and refuse plainly while it's off; every send is logged with amount, asset, and destination. TRANSPARENCY: every team change to an account writes the user an in-app notice AND an email (queued honestly while no mail provider is connected) naming what changed and which team seat did it; users read theirs on the Driver tab → 'Team changes to your account'. CONSENT HARD LINE: password-reset help and personal-info edits run ONLY on the user's explicit in-app approval recorded before the change (no approval = no change and no help; an approval applies exactly once, to exactly the listed changes); even approved, the team never sees or sets a password — they trigger the reset and the user sets their own new PIN. SENSITIVE-ITEM WINDOWS: Pay Book entries, pay stubs, and documents are walled by default; the ONE way in is a consent window — the team sends a request naming an item in words (opens nothing), and the user approves in-app only, picks the exact item from their own account, and chooses view-only or view+edit (editing is a separate approval; a Pay Book entry's deduction lines are the only editable surface — stubs/documents are sealed). One item, one named seat, 30 minutes, revocable instantly; every view/edit is in the user's session record (in-app + email on close) and the audit log. Passwords themselves, seed phrases, payment credentials, and chats/messages have NO consent path — they never open, approval or not. No impersonation exists. Every team action is written to the portal's visible audit log. teamPortalIsTeam says whether THIS asker holds a seat; if they don't and ask for it, say plainly seats are invite-only (owner-issued TEAM- code tied to their email) and point them at the redemption form in App Menu → Team Portal.",
+        teamPortalNote: "The Team Portal (App Menu → Team Portal) is the platform developer / support desk and resolves ONLY for team seats — separate from company owner seats; its actions refuse non-seats server-side. SEATS ARE INVITE-ONLY (owner's lock): the app owner is the only seat holder until he approves an addition; a new seat is granted ONLY by redeeming a single-use owner-issued TEAM invite code (TEAM-XXXX-XXXX-XXXX) tied to one specific email, redeemable only from the account whose email on file matches it, expiring in 7 days. Direct grants by username are closed for everyone; referral (MILE-REF-…), beta, and driver (MILE-…) codes NEVER grant a team seat, and a team invite code does nothing else. TEAM EMAIL: stonervisionteam@gmail.com is the Stonervision team's own mailbox — THE team email, labelled 'Stonervision team — brokers, shippers & help' wherever it shows as the access/team contact, returned as teamEmail by getTeamAccess and stamped on every team-change notice; team notices, invite issuance, and consent closeouts are addressed from/for the team under it. The owner's own account keeps its own email, and ruggsllc7@gmail.com stays for RUGGS LOGISTICS only, never a team address. Mail transport is unchanged and staged (queued honestly while no provider is connected). Only the owner can issue/revoke invites or revoke a seat (Team Portal → Team seats, or Beta Panel → Admin — Team Portal seats); issuance and redemption land in the audit log and notify the owner in-app and by email under the team mailbox. A non-seat account opening Team Portal sees ONLY the invite redemption form — no portal content. The team works on ACCOUNT SHELLS only (display name, account type, tier, company, seats, status, signup date, public wallet address): change tier or seats, unlock a stuck account, grant/revoke beta or trial access, approve/suspend shipper and broker portal accounts, resend invites. The team also sees BOTH load boards (open + private fleet) and resolves double bookings (return duplicate claim / withdraw duplicate row / flag), hosts platform giveaways on the giveaway board (Owner Giveaway rules: drafts, commitment-sealed random draws, funding only from verified sources — $STONER from the Reward Wallet's real balance; USD campaigns stay gated on the payment rails), and can send SM Points / $STONER to an account — sends honour the rewards go-live gate (admin points_conversion_live; OFF until the Nov 20 launch + owner's go-live word) and refuse plainly while it's off; every send is logged with amount, asset, and destination. TRANSPARENCY: every team change to an account writes the user an in-app notice AND an email (queued honestly while no mail provider is connected) naming what changed and which team seat did it; users read theirs under 'Team changes to your account'. CONSENT HARD LINE: password-reset help and personal-info edits run ONLY on the user's explicit in-app approval recorded before the change (no approval = no change and no help; an approval applies exactly once, to exactly the listed changes); even approved, the team never sees or sets a password — they trigger the reset and the user sets their own new PIN. SENSITIVE-ITEM WINDOWS: Pay Book entries, pay stubs, and documents are walled by default; the ONE way in is a consent window — the team sends a request naming an item in words (opens nothing), and the user approves in-app only, picks the exact item from their own account, and chooses view-only or view+edit (editing is a separate approval; a Pay Book entry's deduction lines are the only editable surface — stubs/documents are sealed). One item, one named seat, 30 minutes, revocable instantly; every view/edit is in the user's session record (in-app + email on close) and the audit log. Passwords themselves, seed phrases, payment credentials, and chats/messages have NO consent path — they never open, approval or not. No impersonation exists. Every team action is written to the portal's visible audit log. teamPortalIsTeam says whether THIS asker holds a seat; if they don't and ask for it, say plainly seats are invite-only (owner-issued TEAM- code tied to their email) and point them at the redemption form in App Menu → Team Portal.",
         ownerConsoleEligible: consoleEligible,
         ownerConsoleOpenNow: consoleActive,
         wideScreen: isWideViewport,
         note: "The Fleet Board needs company membership; posting/assigning there is Owner/Dispatch-only (drivers claim). The Owner Console needs an Owner/Dispatch seat AND a wide/desktop screen. The Settlement Checker and Safety Academy are Diamond features. If the asker lacks access to a destination, say so plainly and name what IS available to them instead.",
       },
       appDestinations:
-        "Drive/map = Drive tab — its map has two faces: Explore (parked/planning: full-screen map, search + chips for Truck Stops · Weigh Stations · Fuel · Parking · Rest) and Go (driving: tilted heading-up map, speed bubble with the limit on it, turn + ETA strip) · Routes = More → Routes · Atlas (the state-by-state road reference — one page per state: weight limits on the federal Interstate baseline of 80,000 lb gross / 20,000 lb single axle / 34,000 lb tandem and 102-inch width, with a state note only where a state's rule is a well-established public fact and every other entry labelled 'Federal standard — verify state specifics before you roll'; length & width basics incl. California's 40-ft and Florida's 41-ft kingpin rules and New York City's 55-ft overall-length cap; low-clearance highlights naming only famous sourced traps — Durham's Can Opener, New York's car-only parkways, Boston's Storrow Drive — with all other clearances coming from the real OpenStreetMap maxheight tags on the Drive map; weigh stations NOT re-listed — the page hands off to the app's one Drive-screen station list with driver-reported OPEN/CLOSED status; DOT and patrol phone numbers only where the agency's real published line is verified — Caltrans 1-800-427-7623, CHP non-emergency 1-800-835-5247, TxDOT 1-800-558-9368, Florida *FHP *347, Georgia *GSP *477, Missouri *55, Ohio #677 — everywhere else omitted rather than guessed, 511 reaches travel info in most states; bundled and static so it works fully offline, on ALL plan tiers, never presented as live data; every page labelled 'Reference only — posted signs, your permit, and your ELD govern'; a named state in the question opens that state's page) = More → Atlas · Fuel stops = Stops · Loads, Load Tracker & Fleet Board = Loads tab · Open Board (loads beyond one fleet — broker loads released by the desk + fleet overflow; vetted owner operators only; freight pay direct from the origin; standard dispatch fee applies once at sealed delivery) = Loads tab → Open Board, and Owner Console → Open Board on desktop · Shipper Portal (shippers post loads to RUGGS LOGISTICS; desk review queue) = Loads tab → Shipper Portal, and Owner Console → Shipper Portal on desktop · Broker Portal (desk-invited brokers post loads to the Open Board under their own name/logo; desk review queue; no fee numbers broker-side; freight pay direct broker → carrier) = Loads tab → Broker Portal, and Owner Console → Broker Portal on desktop · Trip sheets = Trips · Hours/HOS, Settlement Checker, Document Vault, Safety Academy = Driver tab · Company Chat & Milestones Board = Chat · My company = Chat → My company · Dispatch Desk (DISPATCH companies only — the account kind created with 'I dispatch for others': starts as a PLAIN PROFILE with no Fleet/Owner plan and no owner badge; client fleet book, its drivers and their client stamps, driver codes that can name a client, the dispatcher fee the owner sets (0–20%), the platform fee accrued while dispatch-only (2% of gross at sealed delivery), and the Fleet Owner conversion at the locked Fleet price that unlocks its own drivers and its private company board; public posting ONLY through the Broker Portal into the PLATFORM review queue under its own name — released platform-side, never self-released; no money handling) = Chat → My company → 'Open the Dispatch Desk' button (Owner/Dispatch seats of a dispatch company) · My Desk (the DISPATCHER's own desk — dispatch seats, dispatch-company owners, solo dispatchers; their posted-loads pipeline, their fee, their platform fees) = More → My Desk and Settings → My social profile · Broker Desk (the POSTER's home — accounts holding a linked Broker Portal poster account who are NOT operating as dispatchers; their posted loads with review/queue status, their poster fee, their totals: posted / sealed / gross moved; DISPATCHER posters — solo or dispatch-company — do NOT get it, their poster work lives on My Desk, one desk for the same work never two) = More → Broker Desk and Settings → My social profile · Owner Desk (the FLEET OWNER's home — owner of a kind=fleet company only; company pipeline incl. Open Board presence, the review queue count with a jump into the Owner Console queue, roster/seat snapshot, Fleet Owner plan + billing basis, company totals; the Owner Console keeps the deep work; dispatch company owners keep the Dispatch Desk) = More → Owner Desk and Settings → My social profile · Wallet & SM Points = Money tab · Pay Book (your own pay: log pay, per diem, W-2 & 1099 totals, tax packets, stubs from your company) = Money tab, Pay Book button under SM Points · Pay Book Year-to-Date pies (one pie per lane — W-2 and 1099 are never combined; each lane's pie slices its gross, its per diem marked non-taxable, and its deductions, with a year picker) = Money tab → Pay Book → “Year-to-Date pies — one per lane”, above Logged pay · Send Pay Stubs (owners sending stubs to drivers) = Owner Console → Send Pay Stubs · App performance = Settings → Driving → App performance · App language (the whole app follows the pick: English · Español · Português · Русский · Українська; legal/safety text keeps the English original beside the translation and English governs) = Settings → Appearance → Language · Plans = Plans sheet · Saved Pins 📍 = Drive map, the 📌 Pins button on the right rail (also the Saved Pins section in the Drive panel) — save pins from search results, a long-press on the map, or your current location; tap one to see it on the map, route to it, rename, or delete · Trailer tools (the Trailer Package, on every plan: the trailer profile — Dry Van / Reefer / Flatbed / Step Deck / RGN, one active per truck, on the truck profile in Settings → Truck — tunes default heights, tool order, and the pre-trip checklist; reefer cold-chain log with driver-entered temp check-ins sealed per load — never sensor readings; FMCSA securement calculator, 49 CFR 393.110 + 393.106(d), planning guide not legal advice; loaded-height tracker — the recorded loaded height drives low-bridge alerts, truck profile height is the labelled fallback; federal Bridge Formula axle calculator, 23 CFR 658.17, planning guidance beside Permit Mode; dock helper — appointment, door, lumper fee + receipt scan on the load; per-trailer-type pre-trip checklist sealed into the record; empty dry van/reefer high-wind blow-over advisory on the Drive screen at gusts ≥ 40 mph, labelled a STONEMILES advisory not an official warning) = Loads tab → Trailer tools panel, and inside each load's details · Owner Console (desktop, Owner/Dispatch seats) sidebar = Dashboard / Fleet Map / Load Board / Drivers / Hours / Settlements / Documents / Company Chat / Settings · Team Portal (team seats ONLY — developers/support; seats granted ONLY by redeeming an owner-issued TEAM- invite code tied to the developer's email — direct grants closed, no other code type works; account shells, tier/seat fixes, unlocks, beta grants, shipper/broker account approval, invite resends, audit log; never pay, documents, chats, passwords, or keys) = App Menu → Team Portal (portal for team seats; the redemption form for everyone else).",
+        "Drive/map = Drive tab — its map has two faces: Explore (parked/planning: full-screen map, search + chips for Truck Stops · Weigh Stations · Fuel · Parking · Rest) and Go (driving: tilted heading-up map, speed bubble with the limit on it, turn + ETA strip) · Routes = More → Routes · Atlas (the state-by-state road reference — one page per state: weight limits on the federal Interstate baseline of 80,000 lb gross / 20,000 lb single axle / 34,000 lb tandem and 102-inch width, with a state note only where a state's rule is a well-established public fact and every other entry labelled 'Federal standard — verify state specifics before you roll'; length & width basics incl. California's 40-ft and Florida's 41-ft kingpin rules and New York City's 55-ft overall-length cap; low-clearance highlights naming only famous sourced traps — Durham's Can Opener, New York's car-only parkways, Boston's Storrow Drive — with all other clearances coming from the real OpenStreetMap maxheight tags on the Drive map; weigh stations NOT re-listed — the page hands off to the app's one Drive-screen station list with driver-reported OPEN/CLOSED status; DOT and patrol phone numbers only where the agency's real published line is verified — Caltrans 1-800-427-7623, CHP non-emergency 1-800-835-5247, TxDOT 1-800-558-9368, Florida *FHP *347, Georgia *GSP *477, Missouri *55, Ohio #677 — everywhere else omitted rather than guessed, 511 reaches travel info in most states; bundled and static so it works fully offline, on ALL plan tiers, never presented as live data; every page labelled 'Reference only — posted signs, your permit, and your ELD govern'; a named state in the question opens that state's page) = More → Atlas · Fuel stops = Stops · Loads, Load Tracker & Fleet Board = Loads tab · Open Board (loads beyond one fleet — broker loads released by the desk + fleet overflow; vetted owner operators only; freight pay direct from the origin; standard dispatch fee applies once at sealed delivery) = Loads tab → Open Board, and Owner Console → Open Board on desktop · Shipper Portal (shippers post loads to RUGGS LOGISTICS; desk review queue) = Loads tab → Shipper Portal, and Owner Console → Shipper Portal on desktop · Broker Portal (desk-invited brokers post loads to the Open Board under their own name/logo; desk review queue; no fee numbers broker-side; freight pay direct broker → carrier) = Loads tab → Broker Portal, and Owner Console → Broker Portal on desktop · Trip sheets = Trips · Hours/HOS = More → My hours, log, points & truck · Settlement Checker = Money tab → Pay · Document Vault = More → Records → Library · Safety Academy = More · Company Chat & Milestones Board = Chat · My company = Chat → My company · Dispatch Desk (DISPATCH companies only — the account kind created with 'I dispatch for others': starts as a PLAIN PROFILE with no Fleet/Owner plan and no owner badge; client fleet book, its drivers and their client stamps, driver codes that can name a client, the dispatcher fee the owner sets (0–20%), the platform fee accrued while dispatch-only (2% of gross at sealed delivery), and the Fleet Owner conversion at the locked Fleet price that unlocks its own drivers and its private company board; public posting ONLY through the Broker Portal into the PLATFORM review queue under its own name — released platform-side, never self-released; no money handling) = Chat → My company → 'Open the Dispatch Desk' button (Owner/Dispatch seats of a dispatch company) · My Desk (the DISPATCHER's own desk — dispatch seats, dispatch-company owners, solo dispatchers; their posted-loads pipeline, their fee, their platform fees) = More → My Desk and Settings → My social profile · Broker Desk (the POSTER's home — accounts holding a linked Broker Portal poster account who are NOT operating as dispatchers; their posted loads with review/queue status, their poster fee, their totals: posted / sealed / gross moved; DISPATCHER posters — solo or dispatch-company — do NOT get it, their poster work lives on My Desk, one desk for the same work never two) = More → Broker Desk and Settings → My social profile · Owner Desk (the FLEET OWNER's home — owner of a kind=fleet company only; company pipeline incl. Open Board presence, the review queue count with a jump into the Owner Console queue, roster/seat snapshot, Fleet Owner plan + billing basis, company totals; the Owner Console keeps the deep work; dispatch company owners keep the Dispatch Desk) = More → Owner Desk and Settings → My social profile · Wallet & SM Points = Money tab · Pay Book (your own pay: log pay, per diem, W-2 & 1099 totals, tax packets, stubs from your company) = Money tab, Pay Book button under SM Points · Pay Book Year-to-Date pies (one pie per lane — W-2 and 1099 are never combined; each lane's pie slices its gross, its per diem marked non-taxable, and its deductions, with a year picker) = Money tab → Pay Book → “Year-to-Date pies — one per lane”, above Logged pay · Send Pay Stubs (owners sending stubs to drivers) = Owner Console → Send Pay Stubs · App performance = Settings → Driving → App performance · App language (the whole app follows the pick: English · Español · Português · Русский · Українська; legal/safety text keeps the English original beside the translation and English governs) = Settings → Appearance → Language · Plans = Plans sheet · Saved Pins 📍 = Drive map, the 📌 Pins button on the right rail (also the Saved Pins section in the Drive panel) — save pins from search results, a long-press on the map, or your current location; tap one to see it on the map, route to it, rename, or delete · Trailer tools (the Trailer Package, on every plan: the trailer profile — Dry Van / Reefer / Flatbed / Step Deck / RGN, one active per truck, on the truck profile in Settings → Truck — tunes default heights, tool order, and the pre-trip checklist; reefer cold-chain log with driver-entered temp check-ins sealed per load — never sensor readings; FMCSA securement calculator, 49 CFR 393.110 + 393.106(d), planning guide not legal advice; loaded-height tracker — the recorded loaded height drives low-bridge alerts, truck profile height is the labelled fallback; federal Bridge Formula axle calculator, 23 CFR 658.17, planning guidance beside Permit Mode; dock helper — appointment, door, lumper fee + receipt scan on the load; per-trailer-type pre-trip checklist sealed into the record; empty dry van/reefer high-wind blow-over advisory on the Drive screen at gusts ≥ 40 mph, labelled a STONEMILES advisory not an official warning) = Loads tab → Trailer tools panel, and inside each load's details · Owner Console (desktop, Owner/Dispatch seats) sidebar = Dashboard / Fleet Map / Load Board / Drivers / Hours / Settlements / Documents / Company Chat / Settings · Team Portal (team seats ONLY — developers/support; seats granted ONLY by redeeming an owner-issued TEAM- invite code tied to the developer's email — direct grants closed, no other code type works; account shells, tier/seat fixes, unlocks, beta grants, shipper/broker account approval, invite resends, audit log; never pay, documents, chats, passwords, or keys) = App Menu → Team Portal (portal for team seats; the redemption form for everyone else).",
       copilot: copilotQuery.data
         ? {
             breakEvenPerMile: copilotQuery.data.breakEvenPerMile,
@@ -11309,7 +11311,7 @@ export function App() {
       case "trips": exitConsole(); setTab("trips"); break;
       case "hours":
         if (consoleActive) requestConsoleSection("hours");
-        else setTab("driver");
+        else { setTab("more"); scrollToAnchor("hos-log", 700); }
         break;
       case "settlements":
         if (consoleActive) requestConsoleSection("settlements");
@@ -11317,7 +11319,7 @@ export function App() {
         break;
       case "documents":
         if (consoleActive) requestConsoleSection("documents");
-        else { setTab("driver"); scrollToAnchor("doc-vault"); }
+        else { setTab("more"); scrollToAnchor("doc-vault"); }
         break;
       case "chat":
         if (consoleActive) requestConsoleSection("chat");
@@ -11345,13 +11347,13 @@ export function App() {
       case "owner_desk": exitConsole(); setShowOwnerDesk(true); break;
       case "sign_out": setShowSettings(true); scrollToAnchor("settings-session", 700); break;
       case "saved_pins": exitConsole(); setTab("drive"); setShowPlacesPanel(true); break;
-      case "safety_academy": exitConsole(); setTab("driver"); scrollToAnchor("safety-academy"); break;
+      case "safety_academy": exitConsole(); setTab("more"); scrollToAnchor("safety-academy"); break;
       case "console_dashboard": requestConsoleSection("dashboard"); break;
       case "console_fleetmap": requestConsoleSection("fleetmap"); break;
       case "console_drivers": requestConsoleSection("drivers"); break;
-      case "road_learning": exitConsole(); setTab("driver"); scrollToAnchor("road-learning", 700); break;
-      case "si_layer": exitConsole(); setTab("driver"); scrollToAnchor("si-layer", 700); break;
-      case "live_updates": exitConsole(); setTab("driver"); scrollToAnchor("live-updates", 700); break;
+      case "road_learning": exitConsole(); setTab("more"); scrollToAnchor("road-learning", 700); break;
+      case "si_layer": exitConsole(); setTab("more"); scrollToAnchor("si-layer", 700); break;
+      case "live_updates": exitConsole(); setTab("more"); scrollToAnchor("live-updates", 700); break;
       case "route_weather": exitConsole(); setTab("drive"); setDrivePanelOpen(true); scrollToAnchor("route-weather", 700); break;
       case "sign_check": exitConsole(); setTab("drive"); setDrivePanelOpen(true); scrollToAnchor("sign-check", 700); break;
       case "hill_grade_alerts": exitConsole(); setTab("drive"); chooseMapMode("go"); break;
@@ -11366,17 +11368,17 @@ export function App() {
       case "owed_board": exitConsole(); setTab("money"); scrollToAnchor("owed-board", 700); break;
       case "true_rate": exitConsole(); setTab("money"); scrollToAnchor("true-rate", 700); break;
       case "claims_log": exitConsole(); setTab("money"); scrollToAnchor("claims-log", 700); break;
-      case "ifta": exitConsole(); setTab("driver"); scrollToAnchor("ifta-panel", 700); break;
-      case "library": exitConsole(); setTab("driver"); scrollToAnchor("library-panel", 700); break;
+      case "ifta": exitConsole(); setTab("money"); setMoneyView("truck"); scrollToAnchor("ifta-panel", 700); break;
+      case "library": exitConsole(); setTab("more"); scrollToAnchor("library-panel", 700); break;
       case "maintenance": exitConsole(); setTab("money"); scrollToAnchor("maintenance", 700); break;
       case "maintenance_log": exitConsole(); setTab("money"); scrollToAnchor("maintenance-log", 700); break;
       case "detention_timer": exitConsole(); setTab("money"); scrollToAnchor("detention-timer", 700); break;
-      case "points_lanes": exitConsole(); setTab("driver"); scrollToAnchor("points-lanes", 700); break;
+      case "points_lanes": exitConsole(); setTab("more"); scrollToAnchor("points-lanes", 700); break;
       case "breakdown_log": exitConsole(); setTab("money"); scrollToAnchor("breakdown-log", 700); break;
       case "facility_memory": exitConsole(); setTab("loads"); scrollToAnchor("facility-memory", 700); break;
-      case "scale_tickets": exitConsole(); setTab("driver"); scrollToAnchor("scale-tickets", 700); break;
-      case "tax_records": exitConsole(); setTab("driver"); scrollToAnchor("tax-records", 700); break;
-      case "tax_worksheet": exitConsole(); setTab("driver"); scrollToAnchor("tax-worksheet", 700); break;
+      case "scale_tickets": exitConsole(); setTab("more"); scrollToAnchor("scale-tickets", 700); break;
+      case "tax_records": exitConsole(); setTab("more"); scrollToAnchor("tax-records", 700); break;
+      case "tax_worksheet": exitConsole(); setTab("more"); scrollToAnchor("tax-worksheet", 700); break;
       case "scale_finder": exitConsole(); setTab("drive"); chooseMapMode("explore"); if (exploreCat !== "scales") tapExploreCat("scales"); break;
       case "night_parking": exitConsole(); setTab("drive"); chooseMapMode("explore"); if (exploreCat !== "night") tapExploreCat("night"); break;
     }
@@ -11394,8 +11396,8 @@ export function App() {
       return;
     }
     switch (item.direct) {
-      case "permits": setTab("driver"); scrollToAnchor("permits"); break;
-      case "dvir": setTab("driver"); scrollToAnchor("dvir-checklists"); break;
+      case "permits": setTab("more"); scrollToAnchor("permits"); break;
+      case "dvir": setTab("more"); scrollToAnchor("dvir-checklists"); break;
       case "inspection": setShowInspection(true); break;
       case "verify": setShowVerifyAudit(true); break;
       case "onboarding": setShowOnboarding(true); break;
@@ -11462,46 +11464,46 @@ export function App() {
     // answer honestly; nothing is estimated into existence here.
     if (navDestEarly === "owed_board" || /who owes me|owed board|owes me money|unpaid loads?|money.*owed|owed.*money/.test(q)) {
       const rows = owedBoardQuery.data?.rows ?? [];
-      if (rows.length === 0) return "Nobody owes you on the books right now — every delivered load on file has its pay recorded. When a delivery seals and the money hasn't landed, it lands on the Who-owes-me board (Driver tab), oldest first. Tap “Take me there” below to see it.";
+      if (rows.length === 0) return "Nobody owes you on the books right now — every delivered load on file has its pay recorded. When a delivery seals and the money hasn't landed, it lands on the Who-owes-me board (Money tab), oldest first. Tap “Take me there” below to see it.";
       const total = rows.reduce((s, r) => s + Math.max(0, (r.freight != null ? r.freight + r.claimsTotal : 0) - r.paidTotal), 0);
       const noAmt = rows.filter((r) => r.freight == null).length;
       const oldest = rows[0]!;
       const days = Math.max(0, Math.floor((Date.now() - Date.parse(oldest.deliveredAt)) / 86400000));
-      return `${rows.length} delivered load${rows.length === 1 ? " is" : "s are"} still waiting on pay${total > 0 ? ` — ${fmtMoney(total)} still owed on the ones with an amount on file` : ""}${noAmt > 0 ? `, plus ${noAmt} with no rate on file (their amount isn't tracked until the rate is added)` : ""}. Oldest: Load #${oldest.loadId}, delivered ${new Date(oldest.deliveredAt).toLocaleDateString()} — ${days} days out. The board (Driver tab) lists them oldest first with aging and a record-payment button per load — it tracks what's owed; it doesn't invoice or move money. Tap “Take me there” below.`;
+      return `${rows.length} delivered load${rows.length === 1 ? " is" : "s are"} still waiting on pay${total > 0 ? ` — ${fmtMoney(total)} still owed on the ones with an amount on file` : ""}${noAmt > 0 ? `, plus ${noAmt} with no rate on file (their amount isn't tracked until the rate is added)` : ""}. Oldest: Load #${oldest.loadId}, delivered ${new Date(oldest.deliveredAt).toLocaleDateString()} — ${days} days out. The board (Money tab) lists them oldest first with aging and a record-payment button per load — it tracks what's owed; it doesn't invoice or move money. Tap “Take me there” below.`;
     }
     if (navDestEarly === "doc_expiry" || /(cdl|med(ical)? card|registration|insurance|dot inspection|annual inspection).*expir|expir.*(cdl|med|registration|insurance|document)/.test(q)) {
       const docs = personalDocsQuery.data?.docs ?? [];
       const kindWanted = /med/.test(q) ? "medical" : /cdl|license|licence/.test(q) ? "cdl" : /registration|cab card/.test(q) ? "registration" : /insurance/.test(q) ? "insurance" : /dot inspection|annual inspection/.test(q) ? "dot_inspection" : null;
       const doc = kindWanted ? docs.filter((d) => d.kind === kindWanted).sort((a, b) => (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity))[0] : undefined;
       if (kindWanted) {
-        if (!doc) return `No ${kindWanted === "medical" ? "medical card" : kindWanted === "dot_inspection" ? "annual DOT inspection" : kindWanted} expiry is in your wallet yet — add it in the Document Expiry Wallet (Driver tab) and it will watch the date with 30 / 14 / 7-day in-app alerts. Tap “Take me there” below.`;
+        if (!doc) return `No ${kindWanted === "medical" ? "medical card" : kindWanted === "dot_inspection" ? "annual DOT inspection" : kindWanted} expiry is in your wallet yet — add it in the Document Expiry Wallet (Money tab) and it will watch the date with 30 / 14 / 7-day in-app alerts. Tap “Take me there” below.`;
         if (doc.daysLeft == null || !doc.expiresAt) return `${doc.label} is in your wallet but has no expiry date entered — add the date in the Expiry Wallet and the alerts start.`;
         return doc.daysLeft < 0
-          ? `⛔ Your ${doc.label} EXPIRED ${Math.abs(doc.daysLeft)} days ago (expiry ${new Date(doc.expiresAt).toLocaleDateString()}). Renew before you roll — an expired document parks the truck. The Expiry Wallet is on the Driver tab — tap “Take me there” below.`
-          : `Your ${doc.label} expires ${new Date(doc.expiresAt).toLocaleDateString()} — ${doc.daysLeft} days from now. The Expiry Wallet (Driver tab) alerts at 30, 14, and 7 days out, in-app. Tap “Take me there” below.`;
+          ? `⛔ Your ${doc.label} EXPIRED ${Math.abs(doc.daysLeft)} days ago (expiry ${new Date(doc.expiresAt).toLocaleDateString()}). Renew before you roll — an expired document parks the truck. The Expiry Wallet is on the Money tab — tap “Take me there” below.`
+          : `Your ${doc.label} expires ${new Date(doc.expiresAt).toLocaleDateString()} — ${doc.daysLeft} days from now. The Expiry Wallet (Money tab) alerts at 30, 14, and 7 days out, in-app. Tap “Take me there” below.`;
       }
       const urgent = mostUrgentDoc(docs);
-      if (!urgent) return "Nothing in your expiry wallet is inside its 30-day alert window — every tracked document (CDL, medical card, registration, insurance, annual DOT inspection) is current past 30 days, or hasn't been added yet. The wallet is on the Driver tab; tap “Take me there” below.";
-      return `Closest date in your wallet: ${urgent.doc.label} — ${urgent.doc.daysLeft != null && urgent.doc.daysLeft < 0 ? `EXPIRED ${Math.abs(urgent.doc.daysLeft)} days ago` : urgent.doc.daysLeft === 0 ? "expires TODAY" : `expires in ${urgent.doc.daysLeft} days`}. The Expiry Wallet (Driver tab) tracks all five with 30 / 14 / 7-day in-app alerts — tap “Take me there” below.`;
+      if (!urgent) return "Nothing in your expiry wallet is inside its 30-day alert window — every tracked document (CDL, medical card, registration, insurance, annual DOT inspection) is current past 30 days, or hasn't been added yet. The wallet is on the Money tab; tap “Take me there” below.";
+      return `Closest date in your wallet: ${urgent.doc.label} — ${urgent.doc.daysLeft != null && urgent.doc.daysLeft < 0 ? `EXPIRED ${Math.abs(urgent.doc.daysLeft)} days ago` : urgent.doc.daysLeft === 0 ? "expires TODAY" : `expires in ${urgent.doc.daysLeft} days`}. The Expiry Wallet (Money tab) tracks all five with 30 / 14 / 7-day in-app alerts — tap “Take me there” below.`;
     }
     if (navDestEarly === "ifta" || /ifta|fuel tax/.test(q)) {
       const r = iftaNowQuery.data;
       const qtr = Math.floor(new Date().getMonth() / 3) + 1;
-      if (!r || r.rows.length === 0) return `No IFTA estimate for Q${qtr} yet — the estimator (IFTA Complete, Driver tab) builds it from your sealed per-state trip miles and your logged fuel purchases for the quarter, and neither is logged for this quarter yet. Log fuel as you buy it and seal trips, and the quarter fills in. It's an estimate for planning, not a filing. Tap “Take me there” below.`;
+      if (!r || r.rows.length === 0) return `No IFTA estimate for Q${qtr} yet — the estimator (IFTA Complete, Money tab → Truck) builds it from your sealed per-state trip miles and your logged fuel purchases for the quarter, and neither is logged for this quarter yet. Log fuel as you buy it and seal trips, and the quarter fills in. It's an estimate for planning, not a filing. Tap “Take me there” below.`;
       const notLoaded = r.rows.filter((x) => x.taxRate == null).map((x) => x.state);
       return r.totalNet != null
-        ? `Your running IFTA estimate for Q${qtr} ${new Date().getFullYear()}: ${fmtMoney(Math.abs(r.totalNet))} ${r.totalNet >= 0 ? "owed" : "credit"} — from ${r.totalMiles.toFixed(1)} sealed miles and ${r.totalGallonsBought.toFixed(2)} gal logged${r.fleetMpg != null ? ` at ${r.fleetMpg.toFixed(2)} fleet MPG` : ""}${notLoaded.length ? `. Rate not loaded for ${notLoaded.join(", ")} (not IFTA members), so those states are left out rather than guessed` : ""}. Rates: IFTA, Inc. matrix, Q4 2026 (dated Oct 15, 2026; not final until Dec 4, 2026). Estimate for planning only — not a filing. The full per-state table is in IFTA Complete on the Driver tab — tap “Take me there” below.`
-        : `Your Q${qtr} IFTA picture so far: ${r.totalMiles.toFixed(1)} sealed miles, ${r.totalGallonsBought.toFixed(2)} gal bought — the net can't be figured until fuel is logged for the quarter (the MPG comes from your purchases). The estimator is IFTA Complete on the Driver tab — tap “Take me there” below.`;
+        ? `Your running IFTA estimate for Q${qtr} ${new Date().getFullYear()}: ${fmtMoney(Math.abs(r.totalNet))} ${r.totalNet >= 0 ? "owed" : "credit"} — from ${r.totalMiles.toFixed(1)} sealed miles and ${r.totalGallonsBought.toFixed(2)} gal logged${r.fleetMpg != null ? ` at ${r.fleetMpg.toFixed(2)} fleet MPG` : ""}${notLoaded.length ? `. Rate not loaded for ${notLoaded.join(", ")} (not IFTA members), so those states are left out rather than guessed` : ""}. Rates: IFTA, Inc. matrix, Q4 2026 (dated Oct 15, 2026; not final until Dec 4, 2026). Estimate for planning only — not a filing. The full per-state table is in IFTA Complete on the Money tab → Truck — tap “Take me there” below.`
+        : `Your Q${qtr} IFTA picture so far: ${r.totalMiles.toFixed(1)} sealed miles, ${r.totalGallonsBought.toFixed(2)} gal bought — the net can't be figured until fuel is logged for the quarter (the MPG comes from your purchases). The estimator is IFTA Complete on the Money tab → Truck — tap “Take me there” below.`;
     }
     if (navDestEarly === "maintenance_log" || /maintenance log|repair (log|record|history)|service (log|record|history)|truck record|repair receipts?/.test(q)) {
-      return "The Maintenance Log (Driver tab, right under the Maintenance Countdown) is your truck's full record: every service and repair with its date, odometer, cost, and the receipt or paperwork attached to the entry — photos and PDFs, stored like the Document Vault and downloadable from the entry. Your truck itself — year, make, model, unit, VIN, plate, engine, transmission — goes in Settings → Truck → My Truck, and the panel's Download truck record button pulls identity + specs + the whole log down as one file. Tap “Take me there” below.";
+      return "The Maintenance Log (Money tab → Truck, right under the Maintenance Countdown) is your truck's full record: every service and repair with its date, odometer, cost, and the receipt or paperwork attached to the entry — photos and PDFs, stored like the Document Vault and downloadable from the entry. Your truck itself — year, make, model, unit, VIN, plate, engine, transmission — goes in Settings → Truck → My Truck, and the panel's Download truck record button pulls identity + specs + the whole log down as one file. Tap “Take me there” below.";
     }
     if (navDestEarly === "points_lanes" || /how (do|can) i earn|earn(ing)? (more )?points|points lanes|ways to earn|earn points/.test(q)) {
-      return "Past the daily table, points pay through three lanes — all server-computed from sealed records, on paying seats (Gold / Diamond / Owner; seats included free with a fleet don't earn them). Drive well: sealed-miles milestones at 10,000 / 50,000 / 100,000, +100 per 5 on-time sealed loads in a row, +25 for a clean-inspection day, +150 for a zero-violation HOS week. Feed the map: a road or fuel-price report pays +20 only when another driver backs it up at the same spot. Grow it: +500 when a broker or shipper you referred posts their first load, +100 for the first sealed load on a new lane, +250 for Founding Tester completion. The full list — with what each lane has paid you so far — is in the SM Points panel on the Driver tab, right under the daily table. Tap “Take me there” below.";
+      return "Past the daily table, points pay through three lanes — all server-computed from sealed records, on paying seats (Gold / Diamond / Owner; seats included free with a fleet don't earn them). Drive well: sealed-miles milestones at 10,000 / 50,000 / 100,000, +100 per 5 on-time sealed loads in a row, +25 for a clean-inspection day, +150 for a zero-violation HOS week. Feed the map: a road or fuel-price report pays +20 only when another driver backs it up at the same spot. Grow it: +500 when a broker or shipper you referred posts their first load, +100 for the first sealed load on a new lane, +250 for Founding Tester completion. The full list — with what each lane has paid you so far — is in the SM Points panel on the More → My hours door, right under the daily table. Tap “Take me there” below.";
     }
     if (navDestEarly === "maintenance" || /maintenance|oil change|service (due|countdown)|miles (left|remaining).*(oil|service)/.test(q)) {
       const svc = maintenanceQuery.data;
-      if (!svc || svc.services.length === 0) return "No maintenance countdowns are set up yet — the Maintenance Countdown (Driver tab) tracks oil, tires, brakes, and the annual DOT inspection by odometer: you set each interval and the last-service odometer, and it counts down from the newest odometer your fuel log, DVIRs, and daily logs already record. The starting intervals are labelled defaults. Tap “Take me there” below to set yours.";
+      if (!svc || svc.services.length === 0) return "No maintenance countdowns are set up yet — the Maintenance Countdown (Money tab → Truck) tracks oil, tires, brakes, and the annual DOT inspection by odometer: you set each interval and the last-service odometer, and it counts down from the newest odometer your fuel log, DVIRs, and daily logs already record. The starting intervals are labelled defaults. Tap “Take me there” below to set yours.";
       const odo = svc.currentOdometer;
       const parts = svc.services.map((s) => {
         if (s.intervalMiles > 0 && s.lastDoneOdometer != null && odo != null) {
@@ -11510,13 +11512,13 @@ export function App() {
         }
         return `${s.item === "dot_inspection" ? "DOT inspection" : s.item}: set up${s.lastDoneAt ? ` (last done ${new Date(s.lastDoneAt).toLocaleDateString()})` : ""}`;
       });
-      return `Maintenance, off your recorded odometer${odo != null ? ` (${odo.toLocaleString()} mi, from ${svc.odometerSource ?? "your records"})` : ""}: ${parts.join(" · ")}. The countdown panel is on the Driver tab — tap “Take me there” below.`;
+      return `Maintenance, off your recorded odometer${odo != null ? ` (${odo.toLocaleString()} mi, from ${svc.odometerSource ?? "your records"})` : ""}: ${parts.join(" · ")}. The countdown panel is on the Money tab → Truck — tap “Take me there” below.`;
     }
     if (navDestEarly === "claims_log" || /\btonu\b|truck ordered|layover|driver assist/.test(q)) {
-      return "TONU, layover, and driver-assist claims live in the TONU + Layover Logger on the Driver tab — enter the amount you're claiming, tap the event, and it seals into the load's record with the timestamp, rides the load's exports, and counts on the Who-owes-me board until the load is paid. Detention Pay stays its own thing — the arrival/departure tracker on each load. Tap “Take me there” below.";
+      return "TONU, layover, and driver-assist claims live in the TONU + Layover Logger on the Money tab — enter the amount you're claiming, tap the event, and it seals into the load's record with the timestamp, rides the load's exports, and counts on the Who-owes-me board until the load is paid. Detention Pay stays its own thing — the arrival/departure tracker on each load. Tap “Take me there” below.";
     }
     if (navDestEarly === "breakdown_log" || /breakdown (log|record)|downtime|broke down|truck (broke|is down)/.test(q)) {
-      return "If the truck is down RIGHT NOW, the Drive screen's Breakdown button is the fast path — nearest repair and towing from the map data, safe parking, and your coordinates big. The Breakdown Log (Driver tab) is the record half: start it when you go down, add costs as they land (tow, repair, hotel), close it when you're rolling, and export it for warranty or claim paperwork. It logs and locates — it doesn't dispatch or pay anyone. Tap “Take me there” below for the log.";
+      return "If the truck is down RIGHT NOW, the Drive screen's Breakdown button is the fast path — nearest repair and towing from the map data, safe parking, and your coordinates big. The Breakdown Log (Money tab → Truck) is the record half: start it when you go down, add costs as they land (tow, repair, hotel), close it when you're rolling, and export it for warranty or claim paperwork. It logs and locates — it doesn't dispatch or pay anyone. Tap “Take me there” below for the log.";
     }
     // Final Extras — Facility Memory answers from the driver's OWN
     // sealed visit history (the same cached query the panel reads).
@@ -11536,17 +11538,17 @@ export function App() {
     }
     // Tax Worksheet (2026-11-12) — the one-page worksheet answer.
     if (navDestEarly === "tax_worksheet") {
-      return "The Tax Worksheet (Driver tab, right under Tax Records) lays your whole tax year out on one page, paper-worksheet style, from your own records only: an income tracker from your Pay Book with W-2 and 1099 in separate lanes (per-lane subtotals, never one combined filing total), vehicle & operating expenses and equipment & supplies sections from your expense tracker, your per-diem day count, and the year's fuel kept separate so nothing double-counts. The W-2 warning prints on its face — per-diem and unreimbursed employee expenses are owner-operator / 1099 territory. It downloads as a packet for your tax preparer. Tap “Take me there” below.";
+      return "The Tax Worksheet (More → Library, right under Tax Records) lays your whole tax year out on one page, paper-worksheet style, from your own records only: an income tracker from your Pay Book with W-2 and 1099 in separate lanes (per-lane subtotals, never one combined filing total), vehicle & operating expenses and equipment & supplies sections from your expense tracker, your per-diem day count, and the year's fuel kept separate so nothing double-counts. The W-2 warning prints on its face — per-diem and unreimbursed employee expenses are owner-operator / 1099 territory. It downloads as a packet for your tax preparer. Tap “Take me there” below.";
     }
     // Final Extras — per-diem days + tax-year answers from the same
     // cached summary the Tax Records panel shows.
     if (navDestEarly === "tax_records" || /per[- ]?diem days?|how many days (out|away|on the road)|days out (this year|so far)/.test(q)) {
       const d = taxYearQuery.data;
-      if (!d) return "Still reading your records for this year — ask again in a moment and I'll have the count. The full picture lives in Tax Records on the Driver tab — tap “Take me there” below.";
-      return `${d.perDiemDays} per-diem day${d.perDiemDays === 1 ? "" : "s"} in ${d.year} — counted automatically from your sealed trip records (every day a sealed trip was on the road, counted once). Per-diem is an owner-operator / 1099 deduction; W-2 company drivers cannot claim it — the deduction was removed by the 2017 tax law change — so treat the count as a record for tax prep, not tax advice, and no deduction amount is figured. ${d.expenseCount > 0 ? `Your ${d.year} expenses so far: ${fmtMoney(d.expenseTotal)} across ${d.expenseCount} record${d.expenseCount === 1 ? "" : "s"}, grouped by the categories you confirmed, plus ${fmtMoney(d.fuelTotal)} of logged fuel kept separate. ` : "No expenses logged yet this year. "}Tax Records (Driver tab) has the category breakdown and the downloadable year packet — tap “Take me there” below.`;
+      if (!d) return "Still reading your records for this year — ask again in a moment and I'll have the count. The full picture lives in Tax Records on the More → Library — tap “Take me there” below.";
+      return `${d.perDiemDays} per-diem day${d.perDiemDays === 1 ? "" : "s"} in ${d.year} — counted automatically from your sealed trip records (every day a sealed trip was on the road, counted once). Per-diem is an owner-operator / 1099 deduction; W-2 company drivers cannot claim it — the deduction was removed by the 2017 tax law change — so treat the count as a record for tax prep, not tax advice, and no deduction amount is figured. ${d.expenseCount > 0 ? `Your ${d.year} expenses so far: ${fmtMoney(d.expenseTotal)} across ${d.expenseCount} record${d.expenseCount === 1 ? "" : "s"}, grouped by the categories you confirmed, plus ${fmtMoney(d.fuelTotal)} of logged fuel kept separate. ` : "No expenses logged yet this year. "}Tax Records (More → Library) has the category breakdown and the downloadable year packet — tap “Take me there” below.`;
     }
     if (navDestEarly === "true_rate" || /true rate|net after fuel/.test(q)) {
-      return "The True Rate panel (Driver tab) divides each load's TOTAL pay by ALL its miles — loaded plus the deadhead run to the pickup — and shows net-after-fuel from fuel logged on the load, or an estimate from your logged fuel prices + MPG, labelled an estimate when it is one. If you've saved your own factoring % / dispatcher % (Settings → My pay), it also takes those out and shows a net-after-fees rate per load. Record a load's deadhead right in the panel. Tap “Take me there” below.";
+      return "The True Rate panel (Money tab) divides each load's TOTAL pay by ALL its miles — loaded plus the deadhead run to the pickup — and shows net-after-fuel from fuel logged on the load, or an estimate from your logged fuel prices + MPG, labelled an estimate when it is one. If you've saved your own factoring % / dispatcher % (Settings → My pay), it also takes those out and shows a net-after-fees rate per load. Record a load's deadhead right in the panel. Tap “Take me there” below.";
     }
     if (/why|reason|pick|chose|choose/.test(q)) {
       const entries = aiLogQuery.data?.entries ?? [];
@@ -11558,17 +11560,17 @@ export function App() {
             ? entries.find((e) => /trip/i.test(e.action))
             : entries.find((e) => /route/i.test(e.action));
       const e = want ?? entries[0];
-      if (e) return `${e.action}: ${e.reason} (Logged ${new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. The full log is on the Driver tab.)`;
-      return "Nothing automated has been logged yet — once the AI picks a route, starts a trip, or seals a delivery, its reason lands in the AI activity log on the Driver tab.";
+      if (e) return `${e.action}: ${e.reason} (Logged ${new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. The full log is under More → STONEMILES SI.)`;
+      return "Nothing automated has been logged yet — once the AI picks a route, starts a trip, or seals a delivery, its reason lands in the AI activity log under More → STONEMILES SI.";
     }
     if (/log fuel|add fuel|fuel purchase|bought fuel/.test(q)) {
-      setTab("driver");
-      return "Fuel logging lives on the Driver tab in IFTA Complete — pick the state (or tap GPS), gallons, and price per gallon; snap the receipt and I'll read it, fingerprint it, and seal the purchase. It feeds your IFTA quarter and your break-even automatically.";
+      setTab("money"); setMoneyView("truck"); scrollToAnchor("ifta-panel", 700);
+      return "Fuel logging lives in Money → Truck, in IFTA Complete — pick the state (or tap GPS), gallons, and price per gallon; snap the receipt and I'll read it, fingerprint it, and seal the purchase. It feeds your IFTA quarter and your break-even automatically.";
     }
     if (/break.?even|cost per mile|my costs|what do i need/.test(q)) {
       const be = copilotQuery.data?.breakEvenPerMile;
-      if (be != null) return `Your break-even right now is $${be.toFixed(3)}/mi — that's your own logged fuel + expenses divided by your sealed miles (Money Truth, Driver tab). Any load paying under that per TOTAL mile loses money at your numbers.`;
-      return "No break-even yet — it takes your own data: log fuel purchases and expenses (Driver tab) and seal some trips, and I'll divide your real costs by your real miles. I never borrow a market rate.";
+      if (be != null) return `Your break-even right now is $${be.toFixed(3)}/mi — that's your own logged fuel + expenses divided by your sealed miles (Money tab). Any load paying under that per TOTAL mile loses money at your numbers.`;
+      return "No break-even yet — it takes your own data: log fuel purchases and expenses (Money tab → Truck) and seal some trips, and I'll divide your real costs by your real miles. I never borrow a market rate.";
     }
     if (/worth it|score (this|a|the)? ?load|good load|take this load/.test(q)) {
       setTab("loads");
@@ -11581,16 +11583,16 @@ export function App() {
       return "Parking is open — parking pins/list along the route start with Gold Driver basics, and the full HOS-aware planner with parking intel and saved spots is Diamond. On Basic the sheet shows the upgrade path.";
     }
     if (/settle|settlement|short(ed)? me|underpaid|missing load/.test(q)) {
-      setTab("driver");
-      return "The Settlement Checker is on the Driver tab — import the settlement (photo reads it) and it compares every line against your sealed loads and detention, flagging underpayments and missing loads with amounts, sealed as a report you can send the carrier.";
+      setTab("money"); setMoneyView("pay"); scrollToAnchor("settlement-checker");
+      return "The Settlement Checker is in Money → Pay workspace — import the settlement (photo reads it) and it compares every line against your sealed loads and detention, flagging underpayments and missing loads with amounts, sealed as a report you can send the carrier.";
     }
     if (/verify|genuine|tamper|custody|passport/.test(q)) {
-      setTab("driver");
-      return "Verify-Anywhere is on the Driver tab: issue a code + QR for a trip sheet, load, or sealed delivery and ANYONE can check it — no account — the chain answers genuine or tampered. Your Reputation Passport lives right under it, off by default, your toggles only.";
+      setTab("more"); scrollToAnchor("verify-audit", 700);
+      return "Verify-Anywhere is under More → Verify & Audit: issue a code + QR for a trip sheet, load, or sealed delivery and ANYONE can check it — no account — the chain answers genuine or tampered. Your Reputation Passport lives right under it, off by default, your toggles only.";
     }
     if (/training|academy|course|quiz|certificat/.test(q)) {
-      setTab("driver");
-      return "The Safety Academy is on the Driver tab (and in the Menu): 10 courses — Defensive Driving, HOS Rules, Pre-Trip & DVIR, Winter & Ice, Load Securement, Fatigue, Distracted Driving, Backing & Parking, Roadside Inspection, Hazmat Awareness — each with short lessons and a 5-question quiz you pass at 80%. Every pass seals into your record and shows on your Reputation Passport; the three core courses come due again as refreshers every 31-day season. Heads-up, in plain words: completions are STONEMILES training records a fleet can file, NOT an accredited third-party certification. The Academy is a Diamond feature — Diamond Driver and Owner (Owner drivers get Diamond included); on Basic and Gold it shows locked with the Diamond upgrade path.";
+      setTab("more"); scrollToAnchor("safety-academy", 700);
+      return "The Safety Academy is under More (and in the Menu): 10 courses — Defensive Driving, HOS Rules, Pre-Trip & DVIR, Winter & Ice, Load Securement, Fatigue, Distracted Driving, Backing & Parking, Roadside Inspection, Hazmat Awareness — each with short lessons and a 5-question quiz you pass at 80%. Every pass seals into your record and shows on your Reputation Passport; the three core courses come due again as refreshers every 31-day season. Heads-up, in plain words: completions are STONEMILES training records a fleet can file, NOT an accredited third-party certification. The Academy is a Diamond feature — Diamond Driver and Owner (Owner drivers get Diamond included); on Basic and Gold it shows locked with the Diamond upgrade path.";
     }
     if (/fuel|diesel|stop|gas/.test(q)) {
       if (!bestStop)
@@ -17615,7 +17617,7 @@ export function App() {
             />
 
             {/* HOS clocks as rings */}
-            <HosRings hos={hos} onOpenFull={() => setTab("driver")} duty={{ currentDuty: currentDutyState, onSetDuty: setDutyFromClocks }} />
+            <HosRings hos={hos} onOpenFull={openHosFull} duty={{ currentDuty: currentDutyState, onSetDuty: setDutyFromClocks }} />
 
             {/* The day's fuel plan */}
             <section className="glass-panel p-3.5" aria-label={tr("Fuel plan", "Plan de diésel")}>
@@ -18112,6 +18114,18 @@ export function App() {
                 Truck — one section at a time, anchors unchanged, so
                 deep links still land (the reveal registry opens the
                 right section first). */}
+            {/* SIMPLIFICATION (Phase 2, 2026-12-02): the IFTA
+                estimator moved here from the dissolved Driver tab —
+                Money → Truck is the IFTA + fuel-log home. The door
+                and its ifta-panel anchor are unchanged, so jumps
+                land exactly where they always did. */}
+            {moneyView === "truck" && (
+            <ExpandRow icon="⛽" title={tr("IFTA estimator", "Estimador IFTA")} ariaLabel={tr("Open the IFTA estimator", "Abrir el estimador IFTA")} revealIds={["ifta-panel"]}>
+              <div id="ifta-panel" className="scroll-mt-4">
+                <IftaPanel setBanner={setBanner} lang={lang} />
+              </div>
+            </ExpandRow>
+            )}
             {moneyView !== "overview" && moneyView !== "pay" && (
               <MoneyFlowHub section={moneyView} setBanner={setBanner} mpg={profile.mpg} onOpenBreakdownHelp={() => setShowBreakdown(true)} onOpenParking={() => setShowParking(true)} lang={lang} />
             )}
@@ -18266,6 +18280,177 @@ export function App() {
             })}
             </>
             )}
+            {/* SIMPLIFICATION (Phase 2, 2026-12-02): the Driver tab
+                is DISSOLVED. Everything it held lives here now, in
+                plain-word groups: your hours/log/points door, the
+                truck & trailer doors, the ONE Records door, and the
+                app & system doors. Every anchor id is unchanged and
+                every door registers its anchors as reveal ids, so
+                Ask Meca, search and alert jumps land exactly where
+                they always did. The IFTA estimator moved to Money →
+                Truck (the plan's IFTA home). */}
+            <div id="more-doors" className="space-y-3 border-t border-[var(--border)] pt-4">
+              <p className="px-1 font-condensed text-2xl font-bold">{tr("🚪 Doors — the rest of the app", "🚪 Puertas — el resto de la app")}</p>
+            <OnboardingCard onOpen={() => setShowOnboarding(true)} />
+            {(credentialAlertsQuery.data?.alerts ?? []).map((a) => (
+              // Credential expiry alerts (TMS queue item 1): one strip
+              // per nagging credential — CDL / medical / TWIC at the
+              // 60 / 30 / 7-day marks and expired — each dismissible
+              // for its threshold only (the server records the
+              // dismissal against the card's current expiry date, so
+              // the same mark never nags twice and a renewal re-arms).
+              <div
+                key={a.key}
+                className={`flex items-stretch gap-2 rounded-2xl font-bold ${a.threshold === 0 || a.threshold === 7 ? "bg-red-900/60 text-red-100" : "bg-amber-900/50 text-amber-100"}`}
+              >
+                <button
+                  type="button"
+                  className="btn-press flex-1 px-4 py-3 text-left"
+                  aria-label={`Credential expiry alert: ${a.label} ${a.threshold === 0 ? "expired" : `expires in ${a.daysLeft} days`}. Open the expiry wallet.`}
+                  onClick={() => { tapFx(); setTab("money"); scrollToAnchor("doc-expiry", 700); }}
+                >
+                  {a.threshold === 0
+                    ? `⛔ ${a.label} EXPIRED ${Math.abs(a.daysLeft ?? 0)} days ago`
+                    : a.daysLeft === 0
+                      ? `⏰ ${a.label} expires TODAY`
+                      : `⏰ ${a.label} expires in ${a.daysLeft} days`}
+                  {" — tap to open the expiry wallet"}
+                </button>
+                <button
+                  type="button"
+                  className="btn-press shrink-0 px-3"
+                  aria-label={`Dismiss the ${a.label} expiry alert for this round`}
+                  onClick={() =>
+                    void api
+                      .dismissCredentialAlert({ credentialKey: a.key as "cdl" | "medical" | "twic", threshold: a.threshold })
+                      .then((r) => {
+                        if (r.error) {
+                          setBanner(r.error);
+                          return;
+                        }
+                        setBanner(`${a.label} alert dismissed for this round — the next mark will remind you again.`);
+                        void queryClient.invalidateQueries({ queryKey: ["credential-alerts"] });
+                      })
+                      .catch(() => setBanner("Couldn't dismiss that alert — try again."))
+                  }
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            {(() => {
+              // Money & Flow: the expiry wallet's alert strip — visible
+              // at the top of the Driver tab whenever any tracked
+              // document is expired or inside its 30-day window. CDL +
+              // medical are NOT counted here anymore: the credential
+              // alerts above own them (60-day window, TWIC alongside,
+              // per-threshold dismissal) — this strip keeps the
+              // wallet's other kinds.
+              const docs = (personalDocsQuery.data?.docs ?? []).filter((d) => d.kind !== "cdl" && d.kind !== "medical");
+              const urgent = mostUrgentDoc(docs);
+              const count = docAlertCount(docs);
+              if (!urgent || count === 0) return null;
+              const tier = docAlertTier(urgent.doc.daysLeft);
+              return (
+                <button
+                  type="button"
+                  className={`btn-press w-full rounded-2xl px-4 py-3 text-left font-bold ${tier === "expired" || tier === "due7" ? "bg-red-900/60 text-red-100" : "bg-amber-900/50 text-amber-100"}`}
+                  aria-label={`Document expiry alert: ${urgent.doc.label} ${tier === "expired" ? "expired" : `expires in ${urgent.doc.daysLeft} days`}. Open the expiry wallet.`}
+                  onClick={() => { tapFx(); setTab("money"); scrollToAnchor("doc-expiry", 700); }}
+                >
+                  {tier === "expired"
+                    ? `⛔ ${urgent.doc.label} EXPIRED ${Math.abs(urgent.doc.daysLeft ?? 0)} days ago`
+                    : urgent.doc.daysLeft === 0
+                      ? `⏰ ${urgent.doc.label} expires TODAY`
+                      : `⏰ ${urgent.doc.label} expires in ${urgent.doc.daysLeft} days`}
+                  {count > 1 ? ` · ${count} documents need attention` : ""} — tap to open the expiry wallet
+                </button>
+              );
+            })()}
+            {/* UI CLEANUP PASS (2026-11-15): the panels below used to
+                stack under DriverPanel into one long scroll. Each now
+                sits behind its own labelled door (the wallet-door
+                pattern): the tab's first screen is DriverPanel + the
+                alert strips + this directory of doors, and every panel
+                is one tap away. Deep links still land — a jump to a
+                panel's anchor opens its door first (revealIds), then
+                scrolls. Doors close from their header or the Close row
+                at the bottom of their content. */}
+            
+              <ExpandRow icon="🕐" title={tr("My hours, log, points & truck", "Mis horas, registro, puntos y camión")} sub={tr("Duty status, HOS clocks and the daily log, points, your truck, reputation", "Estado de servicio, relojes HOS y el registro diario, puntos, tu camión, reputación")} ariaLabel={tr("Open my hours, log, points and truck", "Abrir mis horas, registro, puntos y camión")} revealIds={["driver-panel", "hos-log", "points-lanes"]}>
+                <div id="driver-panel" className="scroll-mt-4">
+          <DriverPanel
+            setBanner={setBanner}
+            onOpenInspection={() => setShowInspection(true)}
+            onViewMyProfile={() => setSocialView(directoryQuery.data?.myUsername ?? "driver")}
+            onOpenPlans={() => setShowPlans(true)}
+            onOpenDisclaimer={() => setInfoSheet("disclaimer")}
+            onOpenSettings={() => setShowSettings(true)}
+            profile={profile}
+            sendPreset={sendPreset}
+            dutyPromptPending={dutyPrompt != null}
+            onDutyPromptAnswer={answerDutyPrompt}
+            onRemarkInspection={openRemarkInspection}
+            movingOffDutyNote={
+              tripUi.active && currentDutyState === "sleeper"
+                ? "Moving while Sleeper Berth by your choice — logged as chosen."
+                : tripUi.active && currentDutyState === "off_duty"
+                  ? "Moving while Off Duty by your choice — logged as chosen."
+                  : null
+            }
+          />
+                </div>
+              </ExpandRow>
+              <p className="px-1 pt-1 font-condensed text-xl font-bold text-[var(--dim)]">{tr("🚛 Truck & trailer", "🚛 Camión y remolque")}</p>
+            <ExpandRow icon="🎫" title={tr("Scale tickets", "Tickets de báscula")} ariaLabel={tr("Open scale tickets", "Abrir tickets de báscula")} revealIds={["scale-tickets"]}>
+              <div id="scale-tickets" className="scroll-mt-4">
+                <ScalePanel setBanner={setBanner} lang={lang} />
+              </div>
+            </ExpandRow>
+            <ExpandRow icon="📜" title={tr("OS/OW Permits", "Permisos OS/OW")} ariaLabel={tr("Open OS/OW permits", "Abrir permisos OS/OW")} revealIds={["permits"]}>
+              <div id="permits" className="scroll-mt-4">
+                <PermitsPanel setBanner={setBanner} focusPermitId={permitFocusId} focusNonce={permitFocusNonce} diamond={diamondTier} planName={planDisplayName(myPlanId)} lang={lang} />
+              </div>
+            </ExpandRow>
+            <ExpandRow icon="📝" title={tr("Inspection checklists", "Listas de inspección")} ariaLabel={tr("Open inspection checklists", "Abrir listas de inspección")} revealIds={["dvir-checklists"]}>
+              <div id="dvir-checklists" className="scroll-mt-4">
+                <DvirPanel setBanner={setBanner} focus={dvirFocus} lang={lang} />
+              </div>
+            </ExpandRow>
+              <p className="px-1 pt-1 font-condensed text-xl font-bold text-[var(--dim)]">{tr("📁 Records — one home for every document", "📁 Registros — un solo lugar para cada documento")}</p>
+            <ExpandRow icon="📚" title={tr("Library", "Biblioteca")} sub={tr("Tax records, tax worksheet, document vault", "Registros de impuestos, hoja de impuestos, bóveda de documentos")} ariaLabel={tr("Open the Library", "Abrir la Biblioteca")} revealIds={["library-panel", "doc-vault", "tax-records", "tax-worksheet"]}>
+              <div id="library-panel" className="scroll-mt-4">
+                <LibraryPanel setBanner={setBanner} lang={lang} />
+              </div>
+            </ExpandRow>
+              <p className="px-1 pt-1 font-condensed text-xl font-bold text-[var(--dim)]">{tr("⋯ App & system", "⋯ App y sistema")}</p>
+<ExpandRow icon="🧠" title={tr("STONEMILES SI", "STONEMILES SI")} ariaLabel={tr("Open STONEMILES SI", "Abrir STONEMILES SI")} revealIds={["si-layer"]}>
+              <div id="si-layer" className="scroll-mt-4">
+                <SiPanel setBanner={setBanner} />
+              </div>
+            </ExpandRow>
+            <ExpandRow icon="📡" title={tr("Live updates", "Actualizaciones en vivo")} ariaLabel={tr("Open live updates", "Abrir actualizaciones en vivo")} revealIds={["live-updates"]}>
+              <div id="live-updates" className="scroll-mt-4">
+                <LiveUpdatesPanel setBanner={setBanner} />
+              </div>
+            </ExpandRow>
+            <ExpandRow icon="✏️" title={tr("Road learning", "Aprendizaje de rutas")} ariaLabel={tr("Open road learning", "Abrir aprendizaje de rutas")} revealIds={["road-learning"]}>
+              <div id="road-learning" className="scroll-mt-4">
+                <RoadLearningPanel value={roadLearning} onChange={updateRoadLearning} setBanner={setBanner} />
+              </div>
+            </ExpandRow>
+            <ExpandRow icon="🎓" title={tr("Safety Academy", "Academia de Seguridad")} ariaLabel={tr("Open the Safety Academy", "Abrir la Academia de Seguridad")} revealIds={["safety-academy"]}>
+              <SafetyAcademyPanel setBanner={setBanner} onOpenPlans={() => setShowPlans(true)} language={lang} />
+            </ExpandRow>
+            <ExpandRow icon="🔎" title={tr("Verify & Audit", "Verificar y auditar")} ariaLabel={tr("Open Verify and Audit", "Abrir Verificar y auditar")} revealIds={["verify-audit"]}>
+              <div id="verify-audit" className="scroll-mt-4">
+                <VerifyPanel setBanner={setBanner} />
+              </div>
+            </ExpandRow>
+            <ExpandRow icon="🛂" title={tr("Reputation Passport", "Pasaporte de reputación")} ariaLabel={tr("Open the Reputation Passport", "Abrir el Pasaporte de reputación")}>
+              <PassportPanel setBanner={setBanner} />
+            </ExpandRow>
+            </div>
           </div>
         )}
 
@@ -18760,7 +18945,7 @@ export function App() {
               </div>
             )}
 
-            <HosClocksPanel hos={hos} onOpenFull={() => setTab("driver")} duty={{ currentDuty: currentDutyState, onSetDuty: setDutyFromClocks }} />
+            <HosClocksPanel hos={hos} onOpenFull={openHosFull} duty={{ currentDuty: currentDutyState, onSetDuty: setDutyFromClocks }} />
 
             {/* Inspections beside the clocks (x's order 2026-11-15):
                 pre-trip / post-trip truck & trailer inspections live
@@ -20373,7 +20558,8 @@ export function App() {
             onViewProfile={(u) => setSocialView(u)}
             onSendTo={(u) => {
               setSendPreset({ username: u, n: Date.now() });
-              setTab("driver");
+              setTab("more");
+              scrollToAnchor("driver-panel", 700);
             }}
             setBanner={setBanner}
             pos={pos}
@@ -20389,179 +20575,6 @@ export function App() {
               pos={pos}
               onViewProfile={(u) => setSocialView(u)}
             />
-          </div>
-          </>
-        )}
-
-        {tab === "driver" && (
-          <>
-          <DriverPanel
-            setBanner={setBanner}
-            onOpenInspection={() => setShowInspection(true)}
-            onViewMyProfile={() => setSocialView(directoryQuery.data?.myUsername ?? "driver")}
-            onOpenPlans={() => setShowPlans(true)}
-            onOpenDisclaimer={() => setInfoSheet("disclaimer")}
-            onOpenSettings={() => setShowSettings(true)}
-            profile={profile}
-            sendPreset={sendPreset}
-            dutyPromptPending={dutyPrompt != null}
-            onDutyPromptAnswer={answerDutyPrompt}
-            onRemarkInspection={openRemarkInspection}
-            movingOffDutyNote={
-              tripUi.active && currentDutyState === "sleeper"
-                ? "Moving while Sleeper Berth by your choice — logged as chosen."
-                : tripUi.active && currentDutyState === "off_duty"
-                  ? "Moving while Off Duty by your choice — logged as chosen."
-                  : null
-            }
-          />
-          <div className="animate-rise space-y-3 px-3 pb-3">
-            <OnboardingCard onOpen={() => setShowOnboarding(true)} />
-            {(credentialAlertsQuery.data?.alerts ?? []).map((a) => (
-              // Credential expiry alerts (TMS queue item 1): one strip
-              // per nagging credential — CDL / medical / TWIC at the
-              // 60 / 30 / 7-day marks and expired — each dismissible
-              // for its threshold only (the server records the
-              // dismissal against the card's current expiry date, so
-              // the same mark never nags twice and a renewal re-arms).
-              <div
-                key={a.key}
-                className={`flex items-stretch gap-2 rounded-2xl font-bold ${a.threshold === 0 || a.threshold === 7 ? "bg-red-900/60 text-red-100" : "bg-amber-900/50 text-amber-100"}`}
-              >
-                <button
-                  type="button"
-                  className="btn-press flex-1 px-4 py-3 text-left"
-                  aria-label={`Credential expiry alert: ${a.label} ${a.threshold === 0 ? "expired" : `expires in ${a.daysLeft} days`}. Open the expiry wallet.`}
-                  onClick={() => { tapFx(); setTab("money"); scrollToAnchor("doc-expiry", 700); }}
-                >
-                  {a.threshold === 0
-                    ? `⛔ ${a.label} EXPIRED ${Math.abs(a.daysLeft ?? 0)} days ago`
-                    : a.daysLeft === 0
-                      ? `⏰ ${a.label} expires TODAY`
-                      : `⏰ ${a.label} expires in ${a.daysLeft} days`}
-                  {" — tap to open the expiry wallet"}
-                </button>
-                <button
-                  type="button"
-                  className="btn-press shrink-0 px-3"
-                  aria-label={`Dismiss the ${a.label} expiry alert for this round`}
-                  onClick={() =>
-                    void api
-                      .dismissCredentialAlert({ credentialKey: a.key as "cdl" | "medical" | "twic", threshold: a.threshold })
-                      .then((r) => {
-                        if (r.error) {
-                          setBanner(r.error);
-                          return;
-                        }
-                        setBanner(`${a.label} alert dismissed for this round — the next mark will remind you again.`);
-                        void queryClient.invalidateQueries({ queryKey: ["credential-alerts"] });
-                      })
-                      .catch(() => setBanner("Couldn't dismiss that alert — try again."))
-                  }
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-            {(() => {
-              // Money & Flow: the expiry wallet's alert strip — visible
-              // at the top of the Driver tab whenever any tracked
-              // document is expired or inside its 30-day window. CDL +
-              // medical are NOT counted here anymore: the credential
-              // alerts above own them (60-day window, TWIC alongside,
-              // per-threshold dismissal) — this strip keeps the
-              // wallet's other kinds.
-              const docs = (personalDocsQuery.data?.docs ?? []).filter((d) => d.kind !== "cdl" && d.kind !== "medical");
-              const urgent = mostUrgentDoc(docs);
-              const count = docAlertCount(docs);
-              if (!urgent || count === 0) return null;
-              const tier = docAlertTier(urgent.doc.daysLeft);
-              return (
-                <button
-                  type="button"
-                  className={`btn-press w-full rounded-2xl px-4 py-3 text-left font-bold ${tier === "expired" || tier === "due7" ? "bg-red-900/60 text-red-100" : "bg-amber-900/50 text-amber-100"}`}
-                  aria-label={`Document expiry alert: ${urgent.doc.label} ${tier === "expired" ? "expired" : `expires in ${urgent.doc.daysLeft} days`}. Open the expiry wallet.`}
-                  onClick={() => { tapFx(); setTab("money"); scrollToAnchor("doc-expiry", 700); }}
-                >
-                  {tier === "expired"
-                    ? `⛔ ${urgent.doc.label} EXPIRED ${Math.abs(urgent.doc.daysLeft ?? 0)} days ago`
-                    : urgent.doc.daysLeft === 0
-                      ? `⏰ ${urgent.doc.label} expires TODAY`
-                      : `⏰ ${urgent.doc.label} expires in ${urgent.doc.daysLeft} days`}
-                  {count > 1 ? ` · ${count} documents need attention` : ""} — tap to open the expiry wallet
-                </button>
-              );
-            })()}
-            {/* UI CLEANUP PASS (2026-11-15): the panels below used to
-                stack under DriverPanel into one long scroll. Each now
-                sits behind its own labelled door (the wallet-door
-                pattern): the tab's first screen is DriverPanel + the
-                alert strips + this directory of doors, and every panel
-                is one tap away. Deep links still land — a jump to a
-                panel's anchor opens its door first (revealIds), then
-                scrolls. Doors close from their header or the Close row
-                at the bottom of their content. */}
-            <ExpandRow icon="🧠" title={tr("STONEMILES SI", "STONEMILES SI")} ariaLabel={tr("Open STONEMILES SI", "Abrir STONEMILES SI")} revealIds={["si-layer"]}>
-              <div id="si-layer" className="scroll-mt-4">
-                <SiPanel setBanner={setBanner} />
-              </div>
-            </ExpandRow>
-            <ExpandRow icon="📡" title={tr("Live updates", "Actualizaciones en vivo")} ariaLabel={tr("Open live updates", "Abrir actualizaciones en vivo")} revealIds={["live-updates"]}>
-              <div id="live-updates" className="scroll-mt-4">
-                <LiveUpdatesPanel setBanner={setBanner} />
-              </div>
-            </ExpandRow>
-            <ExpandRow icon="✏️" title={tr("Road learning", "Aprendizaje de rutas")} ariaLabel={tr("Open road learning", "Abrir aprendizaje de rutas")} revealIds={["road-learning"]}>
-              <div id="road-learning" className="scroll-mt-4">
-                <RoadLearningPanel value={roadLearning} onChange={updateRoadLearning} setBanner={setBanner} />
-              </div>
-            </ExpandRow>
-            {/* Safety Academy course content exists in English + Spanish
-                only — for pt/ru/uk drivers it falls back to the English
-                original rather than an unreviewed translation of
-                safety-training material. */}
-            <ExpandRow icon="🎓" title={tr("Safety Academy", "Academia de Seguridad")} ariaLabel={tr("Open the Safety Academy", "Abrir la Academia de Seguridad")} revealIds={["safety-academy"]}>
-              <SafetyAcademyPanel setBanner={setBanner} onOpenPlans={() => setShowPlans(true)} language={lang} />
-            </ExpandRow>
-            <ExpandRow icon="📚" title={tr("Library", "Biblioteca")} sub={tr("Tax records, tax worksheet, document vault", "Registros de impuestos, hoja de impuestos, bóveda de documentos")} ariaLabel={tr("Open the Library", "Abrir la Biblioteca")} revealIds={["library-panel", "doc-vault", "tax-records", "tax-worksheet"]}>
-              <div id="library-panel" className="scroll-mt-4">
-                <LibraryPanel setBanner={setBanner} lang={lang} />
-              </div>
-            </ExpandRow>
-            <ExpandRow icon="⛽" title={tr("IFTA estimator", "Estimador IFTA")} ariaLabel={tr("Open the IFTA estimator", "Abrir el estimador IFTA")} revealIds={["ifta-panel"]}>
-              <div id="ifta-panel" className="scroll-mt-4">
-                <IftaPanel setBanner={setBanner} lang={lang} />
-              </div>
-            </ExpandRow>
-            {/* NAV CONSOLIDATION (Phase 2, 2026-11-12): MoneyPanel and
-                PayBookPanel used to render here too — exact duplicates
-                of the Money tab. They now live ONLY on the Money tab.
-                MoneyFlowHub (Money Truth) and the Settlement Checker
-                moved to the Money tab as sections of the one Money
-                home. Tax records, the Tax Worksheet, and the Document
-                Vault moved inside the Library above (the one records
-                home) under their same anchor ids. */}
-            <ExpandRow icon="🔎" title={tr("Verify & Audit", "Verificar y auditar")} ariaLabel={tr("Open Verify and Audit", "Abrir Verificar y auditar")}>
-              <VerifyPanel setBanner={setBanner} />
-            </ExpandRow>
-            <ExpandRow icon="🛂" title={tr("Reputation Passport", "Pasaporte de reputación")} ariaLabel={tr("Open the Reputation Passport", "Abrir el Pasaporte de reputación")}>
-              <PassportPanel setBanner={setBanner} />
-            </ExpandRow>
-            <ExpandRow icon="🎫" title={tr("Scale tickets", "Tickets de báscula")} ariaLabel={tr("Open scale tickets", "Abrir tickets de báscula")} revealIds={["scale-tickets"]}>
-              <div id="scale-tickets" className="scroll-mt-4">
-                <ScalePanel setBanner={setBanner} lang={lang} />
-              </div>
-            </ExpandRow>
-            <ExpandRow icon="📜" title={tr("OS/OW Permits", "Permisos OS/OW")} ariaLabel={tr("Open OS/OW permits", "Abrir permisos OS/OW")} revealIds={["permits"]}>
-              <div id="permits" className="scroll-mt-4">
-                <PermitsPanel setBanner={setBanner} focusPermitId={permitFocusId} focusNonce={permitFocusNonce} diamond={diamondTier} planName={planDisplayName(myPlanId)} lang={lang} />
-              </div>
-            </ExpandRow>
-            <ExpandRow icon="📝" title={tr("Inspection checklists", "Listas de inspección")} ariaLabel={tr("Open inspection checklists", "Abrir listas de inspección")} revealIds={["dvir-checklists"]}>
-              <div id="dvir-checklists" className="scroll-mt-4">
-                <DvirPanel setBanner={setBanner} focus={dvirFocus} lang={lang} />
-              </div>
-            </ExpandRow>
           </div>
           </>
         )}
@@ -21856,7 +21869,8 @@ export function App() {
               onSendTo={(u) => {
                 setConsoleOpen(false);
                 setSendPreset({ username: u, n: Date.now() });
-                setTab("driver");
+                setTab("more");
+                scrollToAnchor("driver-panel", 700);
               }}
               setBanner={setBanner}
               pos={pos}
@@ -21886,7 +21900,7 @@ export function App() {
               { key: "loads" as const, label: tr("Loads", "Cargas"), icon: "📦", active: tab === "loads" },
               { key: "calendar" as const, label: tr("Calendar", "Calendario"), icon: "📅", active: tab === "calendar" },
               { key: "money" as const, label: tr("Money", "Dinero"), icon: "💰", active: tab === "money" },
-              { key: "more" as const, label: tr("More", "Más"), icon: "⋯", active: tab === "more" || tab === "routes" || tab === "stops" || tab === "trips" || tab === "chat" || tab === "driver" },
+              { key: "more" as const, label: tr("More", "Más"), icon: "⋯", active: tab === "more" || tab === "routes" || tab === "stops" || tab === "trips" || tab === "chat" },
             ]
           ).map((t) => (
             <button
@@ -23808,7 +23822,7 @@ export function App() {
                 </p>
             {/* My Truck identity (migration 0118): the truck itself —
                 year, make, model, unit, VIN, plate, engine, gearbox.
-                The maintenance log (Driver tab) keeps its records for
+                The maintenance log (Money tab → Truck) keeps its records for
                 this truck, and the truck record download heads with it. */}
             <div className="mt-4 rounded-2xl border border-[var(--glass-border)] bg-[var(--surface2)] p-3">
               <span className={labelCls}>My Truck — the truck itself</span>
@@ -23849,7 +23863,7 @@ export function App() {
                   <input id="set-truck-plate" className={inputCls} value={profile.truckPlate ?? ""} placeholder="Plate number" aria-label="Truck plate" onChange={(e) => setProfile({ ...profile, truckPlate: e.target.value || null })} />
                 </div>
               </div>
-              <p className="mt-1.5 text-xs text-[var(--dim)]">Your truck, in your words — every field optional. The maintenance log on the Driver tab keeps this truck's records, and the truck record download starts with these. Saves with SAVE SETTINGS at the bottom.</p>
+              <p className="mt-1.5 text-xs text-[var(--dim)]">Your truck, in your words — every field optional. The maintenance log on the Money tab → Truck keeps this truck's records, and the truck record download starts with these. Saves with SAVE SETTINGS at the bottom.</p>
               <VehiclePhotosSection kind="truck" queryClient={queryClient} setBanner={setBanner} />
             </div>
             {/* My Trailer identity (migration 0120): the trailer as its
@@ -23950,10 +23964,11 @@ export function App() {
                 <button
                   type="button"
                   className="btn-press mt-3 w-full rounded-xl bg-[var(--surface2)] border border-[var(--border)] py-3 font-bold"
-                  aria-label="Open truck tools on the Driver tab"
+                  aria-label="Open truck tools under More"
                   onClick={() => {
                     setShowSettings(false);
-                    setTab("driver");
+                    setTab("more");
+                    scrollToAnchor("more-doors", 700);
                   }}
                 >
                   Open truck tools — ELD, fault codes, duty →
@@ -25299,16 +25314,16 @@ export function App() {
                     { icon: "🧭", label: "Map — Go", sub: "Driving map: one-row turn banner, speed bubble, ETA", act: () => { setTab("drive"); chooseMapMode("go"); } },
                     { icon: "⚖️", label: "Atlas", sub: "State road rules — weights, sizes, low clearances, stations, contacts. Works offline", act: () => { setAtlasJumpCode(null); setAtlasNonce((n) => n + 1); setShowAtlas(true); } },
                     { icon: "🗂️", label: "Layers & display", sub: "What the map shows — style, traffic, radar, labels", act: () => { setTab("drive"); setShowLayers(true); } },
-                    { icon: "⛓", label: "Sealed records — Proof view", sub: "Verify the record chain — every sealed record, checked", act: () => setTab("driver") },
+                    { icon: "⛓", label: "Sealed records — Proof view", sub: "Verify the record chain — every sealed record, checked", act: () => { setTab("more"); scrollToAnchor("driver-panel", 700); } },
                     { icon: "🛡️", label: "DOT Inspection", sub: "Officer view — 8-day HOS logs, DVIR, verify code. Nothing else opens from it", act: () => setShowInspection(true) },
-                    { icon: "🎓", label: "Safety Academy", sub: "Premium training — 10 courses, quizzes, sealed completion records", act: () => { setTab("driver"); setTimeout(() => document.getElementById("safety-academy")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400); } },
+                    { icon: "🎓", label: "Safety Academy", sub: "Premium training — 10 courses, quizzes, sealed completion records", act: () => { setTab("more"); scrollToAnchor("safety-academy", 700); } },
                     { icon: "🧭", label: "Getting Started — Onboarding", sub: "Guided checklists, white-glove fleet import, priority help — progress saved", act: () => setShowOnboarding(true) },
                     { icon: "📖", label: "Dictionary", sub: "Trucking + crypto words, plain language", act: () => setInfoSheet("dictionary") },
                     { icon: "❓", label: "FAQ", sub: "The real questions, answered short", act: () => setInfoSheet("faq") },
                     { icon: "📜", label: "Disclaimer", sub: "What the app is — and isn't", act: () => setInfoSheet("disclaimer") },
                     { icon: "💝", label: "Support STONEMILES", sub: "Donation wallets — voluntary, never required", act: () => setInfoSheet("donate") },
                     { icon: "🪙", label: "Coin Flow", sub: "Every split, the reward wallet, the sealed totals", act: () => { setShowPlans(true); setTimeout(() => document.getElementById("coin-flow")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400); } },
-                    { icon: "🔑", label: "Beta Panel", sub: betaQuery.data?.accountKind === "owner" ? "Your codes, referral rewards, reward wallet" : "Your beta access status", act: () => setTab("driver") },
+                    { icon: "🔑", label: "Beta Panel", sub: betaQuery.data?.accountKind === "owner" ? "Your codes, referral rewards, reward wallet" : "Your beta access status", act: () => { setTab("more"); scrollToAnchor("driver-panel", 700); } },
                     ...(teamPortalVisible
                       ? [{ icon: "🛠️", label: "Team Portal", sub: "Team seat — account shells, tier/seat fixes, unlocks, audit log", act: () => setShowTeamPortal(true) }]
                       : [{ icon: "🛠️", label: "Team Portal", sub: "Invite-only — redeem a TEAM- invite code from the owner", act: () => setShowTeamPortal(true) }]),
@@ -25358,7 +25373,7 @@ export function App() {
         <VerifyAuditSheet
           onClose={() => setShowVerifyAudit(false)}
           setBanner={setBanner}
-          onJumpSettlements={() => { setShowVerifyAudit(false); setTab("driver"); scrollToAnchor("settlement-checker"); }}
+          onJumpSettlements={() => { setShowVerifyAudit(false); setTab("money"); setMoneyView("pay"); scrollToAnchor("settlement-checker"); }}
         />
       )}
       {showLocPrimer && (
@@ -25911,7 +25926,8 @@ export function App() {
                         onClick={() => {
                           setSocialView(null);
                           setSendPreset({ username: p.username, n: Date.now() });
-                          setTab("driver");
+                          setTab("more");
+                          scrollToAnchor("driver-panel", 700);
                         }}
                       >
                         💸 Send $STONER
@@ -37261,7 +37277,7 @@ function DriverPanel({
           { label: "Break", remain: h.breakRemainH },
         ];
         return (
-          <section className="glass-panel p-3.5" aria-label="Hours of service remaining summary">
+          <section id="hos-log" className="glass-panel p-3.5 scroll-mt-4" aria-label="Hours of service remaining summary">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="font-condensed text-xl font-semibold">⏱️ Hours left</h2>
               <button
@@ -38197,7 +38213,7 @@ function DriverPanel({
           <button
             type="button"
             className="rounded-lg bg-[var(--surface2)] border border-[var(--border)] px-3 py-2 text-xs font-bold"
-            aria-label="Download the IFTA spreadsheet CSV from the Driver tab"
+            aria-label="Download the IFTA spreadsheet CSV from the More tab"
             onClick={() => {
               void api.exportTripSpreadsheet({}).then((r) => {
                 if (r.tripCount === 0) { setBanner("No saved trips yet — the spreadsheet fills in as sheets are saved."); return; }
@@ -38211,7 +38227,7 @@ function DriverPanel({
           <button
             type="button"
             className="rounded-lg bg-[var(--surface2)] border border-[var(--border)] px-3 py-2 text-xs font-bold"
-            aria-label="Download the paperwork manifest from the Driver tab"
+            aria-label="Download the paperwork manifest from the More tab"
             onClick={() => {
               void api.exportPaperworkIndex({}).then((r) => {
                 downloadText("stonemiles-paperwork-manifest.txt", r.text);
