@@ -19,6 +19,15 @@ summarizePayBook,
 type DeductionLine,
 } from "./payBook";
 import { summarizeQuarterlyTax } from "./quarterlyTax";
+import {
+  normalizeTaxLane,
+  receiptBookCsv,
+  receiptCategoryLabel,
+  receiptDeductible,
+  resolveReceiptBookAccess,
+  summarizeReceiptBook,
+  type ReceiptBookAccess,
+} from "./receiptBook";
 import { computeMoneyOverview } from "./moneyOverview";
 import { parseRateConText } from "./rateConText";
 import { computePayRpm } from "./payRpm";
@@ -2538,6 +2547,31 @@ async function myMembership(
   const company = comps[0];
   if (!company) return null;
   return { company, role: mine.role, memberId: mine.id };
+}
+
+/** Receipt Book access for the caller (rules in receiptBook.ts):
+ *  their company seat, their own tax-lane declaration, and whether
+ *  any 1099 pay sits in their Pay Book. payEntries is username-keyed
+ *  (not host-scoped), so the kind check filters by the caller's
+ *  username explicitly, the getMoneyOverview pattern. */
+async function receiptBookAccessFor(ctx: Ctx): Promise<ReceiptBookAccess> {
+  const db = ctx.db<typeof schema>();
+  const me = await myUsername(ctx);
+  const membership = await myMembership(ctx, me);
+  const prof = await db
+    .select({ taxLane: schema.profile.taxLane })
+    .from(schema.profile)
+    .where(eq(schema.profile.id, myProfileId(ctx)))
+    .limit(1);
+  const entries = await db
+    .select({ kind: schema.payEntries.kind, isForm: schema.payEntries.isForm })
+    .from(schema.payEntries)
+    .where(eq(schema.payEntries.username, me));
+  return resolveReceiptBookAccess({
+    membershipRole: membership?.role ?? null,
+    taxLane: normalizeTaxLane(prof[0]?.taxLane),
+    has1099Pay: entries.some((e) => e.kind === "1099" && !e.isForm),
+  });
 }
 
 /**
@@ -49550,6 +49584,7 @@ export const Actions = {
           stubDeductions: z.number(),
           expenses: z.number(),
           fuel: z.number(),
+          receiptDeductions: z.number(),
           net: z.number(),
           seTax: z.number(),
           incomeTax: z.number(),
@@ -49562,6 +49597,7 @@ export const Actions = {
         stubDeductions: z.number(),
         expenses: z.number(),
         fuel: z.number(),
+        receiptDeductions: z.number(),
         net: z.number(),
         seTax: z.number(),
         incomeTax: z.number(),
@@ -49578,6 +49614,11 @@ export const Actions = {
       for (const e of all) if (e.kind === "1099" && !e.isForm) years.add(e.paidAt.getUTCFullYear());
       const exps = await db.select().from(schema.expenses);
       const fuel = await db.select().from(schema.fuelPurchases);
+      // The Receipt Book pile: each receipt's deductible figure
+      // (receiptBook.ts) nets like an expense, in its own column so
+      // the driver can see the pile. A receipt dollar logged in the
+      // expense tracker too would count twice — the note says so.
+      const receipts = await db.select().from(schema.receiptBook);
       const s = summarizeQuarterlyTax(
         all.map((e) => ({ paidAtMs: e.paidAt.getTime(), kind: e.kind, isForm: e.isForm, gross: e.gross, otherDeductions: e.otherDeductions })),
         exps.map((e) => ({ spentAtMs: e.spentAt.getTime(), amount: e.amount })),
@@ -49585,6 +49626,18 @@ export const Actions = {
         args.year,
         args.incomeRatePct,
         Date.now(),
+        receipts.map((r) => ({
+          spentAtMs: r.spentAt.getTime(),
+          deductible: receiptDeductible({
+            spentAtMs: r.spentAt.getTime(),
+            category: r.category,
+            vendor: r.vendor,
+            total: r.total,
+            foodAmount: r.foodAmount,
+            nonFoodAmount: r.nonFoodAmount,
+            foodTaxAmount: r.foodTaxAmount,
+          }),
+        })),
       );
       return {
         year: s.year,
@@ -49593,7 +49646,277 @@ export const Actions = {
         periods: s.periods,
         totals: s.totals,
         hasData: s.hasData,
-        note: "Planning estimate from your own logged records — not tax advice and not a filing. The IRS collects 1099 tax in four payments a year over its own periods (the second is only Apr–May), due Apr 15, Jun 15, Sep 15, and Jan 15. Each period's net mirrors your 1099 packet: gross − stub deductions − logged expenses − logged fuel, every dollar counted once. Per diem is non-taxable and never in here, and W-2 pay stays out — its tax is withheld already. Self-employment tax is figured at the full 15.3% on 92.35% of net, before the Social Security wage cap, so the set-aside errs on the safe side; if your year runs past the cap your real bill is lower and your preparer applies it. Income tax rides the rate you pick, and no state tax is guessed. If a due date lands on a weekend or a federal holiday, the IRS moves it to the next business day.",
+        note: "Planning estimate from your own logged records — not tax advice and not a filing. The IRS collects 1099 tax in four payments a year over its own periods (the second is only Apr–May), due Apr 15, Jun 15, Sep 15, and Jan 15. Each period's net mirrors your 1099 packet: gross − stub deductions − logged expenses − logged fuel − Receipt Book deductions, every dollar counted once. Keep each dollar in ONE pile: a receipt you put in the Receipt Book should not also be logged as an expense or a fuel purchase, or it counts twice. Per diem is non-taxable and never in here, and W-2 pay stays out — its tax is withheld already. Self-employment tax is figured at the full 15.3% on 92.35% of net, before the Social Security wage cap, so the set-aside errs on the safe side; if your year runs past the cap your real bill is lower and your preparer applies it. Income tax rides the rate you pick, and no state tax is guessed. If a due date lands on a weekend or a federal holiday, the IRS moves it to the next business day.",
+      };
+    },
+  }),
+
+  // ---- Receipt Book: the driver's own receipt ledger for tax time ----
+  // Owner-operators and 1099 contract drivers only (the gate lives in
+  // receiptBook.ts; a W-2 employee driver's expenses are not theirs to
+  // deduct). Rows are host-scoped to the caller's profile. The photo
+  // is optional — a typed-in receipt is a full row. Deductible
+  // figures are figured server-side by receiptBook.ts and roll into
+  // the Quarterly Tax card as their own pile (getQuarterlyTax).
+
+  getReceiptBook: defineAction({
+    description: "The caller's Receipt Book for one year: access, receipts newest first with deductible figures, quarter and year totals.",
+    request: z.object({
+      year: z.number().int().min(1990).max(2100),
+    }),
+    response: z.object({
+      allowed: z.boolean(),
+      basis: z.string().nullable(),
+      reason: z.string(),
+      taxLane: z.string().nullable(),
+      seatRole: z.string().nullable(),
+      year: z.number(),
+      availableYears: z.array(z.number()),
+      receipts: z.array(
+        z.object({
+          id: z.number(),
+          spentAt: z.string(),
+          category: z.string(),
+          categoryLabel: z.string(),
+          vendor: z.string().nullable(),
+          total: z.number(),
+          foodAmount: z.number().nullable(),
+          nonFoodAmount: z.number().nullable(),
+          foodTaxAmount: z.number().nullable(),
+          notes: z.string().nullable(),
+          deductible: z.number(),
+          hasPhoto: z.boolean(),
+          photoUrl: z.string().nullable(),
+        }),
+      ),
+      quarters: z.array(z.object({ spent: z.number(), deductible: z.number(), count: z.number() })),
+      yearTotals: z.object({
+        spent: z.number(),
+        deductible: z.number(),
+        count: z.number(),
+        deductibleByCategory: z.array(z.object({ category: z.string(), deductible: z.number(), count: z.number() })),
+      }),
+      hasData: z.boolean(),
+    }),
+    async handler(ctx, args) {
+      const db = ctx.db<typeof schema>();
+      const access = await receiptBookAccessFor(ctx);
+      const prof = await db
+        .select({ taxLane: schema.profile.taxLane })
+        .from(schema.profile)
+        .where(eq(schema.profile.id, myProfileId(ctx)))
+        .limit(1);
+      const taxLane = normalizeTaxLane(prof[0]?.taxLane);
+      const membership = await myMembership(ctx, await myUsername(ctx));
+      const rows = access.allowed ? await db.select().from(schema.receiptBook).orderBy(desc(schema.receiptBook.id)) : [];
+      const likes = rows.map((r) => ({
+        spentAtMs: r.spentAt.getTime(),
+        category: r.category,
+        vendor: r.vendor,
+        total: r.total,
+        foodAmount: r.foodAmount,
+        nonFoodAmount: r.nonFoodAmount,
+        foodTaxAmount: r.foodTaxAmount,
+      }));
+      const summary = summarizeReceiptBook(likes, args.year);
+      const years = new Set<number>([new Date().getUTCFullYear(), args.year]);
+      for (const r of rows) years.add(r.spentAt.getUTCFullYear());
+      return {
+        allowed: access.allowed,
+        basis: access.basis,
+        reason: access.reason,
+        taxLane,
+        seatRole: membership?.role ?? null,
+        year: args.year,
+        availableYears: [...years].sort((a, b) => b - a),
+        receipts: await Promise.all(
+          rows
+            .filter((r) => r.spentAt.getUTCFullYear() === args.year)
+            .map(async (r) => ({
+              id: r.id,
+              spentAt: r.spentAt.toISOString(),
+              category: r.category,
+              categoryLabel: receiptCategoryLabel(r.category),
+              vendor: r.vendor,
+              total: r.total,
+              foodAmount: r.foodAmount,
+              nonFoodAmount: r.nonFoodAmount,
+              foodTaxAmount: r.foodTaxAmount,
+              notes: r.notes,
+              deductible: receiptDeductible({
+                spentAtMs: r.spentAt.getTime(),
+                category: r.category,
+                vendor: r.vendor,
+                total: r.total,
+                foodAmount: r.foodAmount,
+                nonFoodAmount: r.nonFoodAmount,
+                foodTaxAmount: r.foodTaxAmount,
+              }),
+              hasPhoto: r.photoBlobKey != null,
+              photoUrl: r.photoBlobKey ? await ctx.blobs.getUrl(r.photoBlobKey) : null,
+            })),
+        ),
+        quarters: summary.quarters,
+        yearTotals: summary.yearTotals,
+        hasData: summary.hasData,
+      };
+    },
+  }),
+
+  addReceipt: defineAction({
+    description: "Add one receipt to the caller's Receipt Book. Photo optional; the deductible figure is figured server-side.",
+    request: z.object({
+      spentAt: z.string(),
+      category: z.enum(["meals", "fuel", "supplies", "other", "personal"]),
+      vendor: z.string().max(160).nullable(),
+      total: z.number().positive().max(1_000_000),
+      foodAmount: z.number().nonnegative().max(1_000_000).nullable(),
+      nonFoodAmount: z.number().nonnegative().max(1_000_000).nullable(),
+      foodTaxAmount: z.number().nonnegative().max(1_000_000).nullable(),
+      notes: z.string().max(300).nullable(),
+      photoDataBase64: z.string().max(14_000_000).nullable(),
+      photoMime: z.string().max(100).nullable(),
+    }),
+    response: z.object({ id: z.number(), deductible: z.number() }),
+    async handler(ctx, args) {
+      const access = await receiptBookAccessFor(ctx);
+      if (!access.allowed) throw new Error(access.reason);
+      const db = ctx.db<typeof schema>();
+      // The meals split only means anything on a meals receipt; on
+      // every other category it is dropped, never stored as noise.
+      const isMeals = args.category === "meals";
+      const foodAmount = isMeals ? args.foodAmount : null;
+      const nonFoodAmount = isMeals ? args.nonFoodAmount : null;
+      const foodTaxAmount = isMeals ? args.foodTaxAmount : null;
+      let blobKey: string | null = null;
+      let sha: string | null = null;
+      if (args.photoDataBase64 && args.photoMime) {
+        blobKey = `receipt-book-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const bytes = base64ToBytes(args.photoDataBase64);
+        sha = await sha256Bytes(new Uint8Array(bytes));
+        await ctx.blobs.put(blobKey, bytes, { contentType: args.photoMime });
+      }
+      const res = await db
+        .insert(schema.receiptBook)
+        .values({
+          spentAt: new Date(args.spentAt),
+          category: args.category,
+          vendor: args.vendor,
+          total: args.total,
+          foodAmount,
+          nonFoodAmount,
+          foodTaxAmount,
+          notes: args.notes,
+          photoBlobKey: blobKey,
+          photoMime: args.photoMime,
+          photoSha256: sha,
+        })
+        .returning({ id: schema.receiptBook.id });
+      const row = res[0];
+      if (!row) throw new Error("addReceipt: insert returned no rows");
+      const deductible = receiptDeductible({
+        spentAtMs: new Date(args.spentAt).getTime(),
+        category: args.category,
+        vendor: args.vendor,
+        total: args.total,
+        foodAmount,
+        nonFoodAmount,
+        foodTaxAmount,
+      });
+      await appendChain(ctx, {
+        refKind: "driver",
+        refId: null,
+        sessionId: null,
+        event: "receipt_book_added",
+        payload: { receiptId: row.id, category: args.category, total: args.total, deductible, vendor: args.vendor, photoSha256: sha, at: args.spentAt },
+      });
+      ctx.invalidateQueries();
+      return { id: row.id, deductible };
+    },
+  }),
+
+  deleteReceipt: defineAction({
+    description: "Delete one receipt from the caller's Receipt Book (and its photo, if it has one).",
+    request: z.object({ id: z.number().int().positive() }),
+    response: z.object({ ok: z.literal(true) }),
+    async handler(ctx, args) {
+      const access = await receiptBookAccessFor(ctx);
+      if (!access.allowed) throw new Error(access.reason);
+      const db = ctx.db<typeof schema>();
+      const rows = await db.select().from(schema.receiptBook).where(eq(schema.receiptBook.id, args.id)).limit(1);
+      const row = rows[0];
+      if (row?.photoBlobKey) {
+        try { await ctx.blobs.delete(row.photoBlobKey); } catch { /* keep going */ }
+      }
+      await db.delete(schema.receiptBook).where(eq(schema.receiptBook.id, args.id));
+      await appendChain(ctx, {
+        refKind: "driver",
+        refId: null,
+        sessionId: null,
+        event: "receipt_book_deleted",
+        payload: { receiptId: args.id, category: row?.category ?? null, total: row?.total ?? null, at: new Date().toISOString() },
+      });
+      ctx.invalidateQueries();
+      return { ok: true as const };
+    },
+  }),
+
+  setReceiptBookTaxLane: defineAction({
+    description: "The driver declares how they are paid for taxes (1099 or W-2). This is the tell that opens the Receipt Book for a 1099 driver seated under a company's fleet.",
+    request: z.object({ lane: z.enum(["1099", "w2"]) }),
+    response: z.object({ taxLane: z.string(), allowed: z.boolean(), reason: z.string() }),
+    async handler(ctx, args) {
+      const db = ctx.db<typeof schema>();
+      const pid = myProfileId(ctx);
+      const existing = await db.select({ id: schema.profile.id }).from(schema.profile).where(eq(schema.profile.id, pid)).limit(1);
+      if (existing[0]) {
+        await db.update(schema.profile).set({ taxLane: args.lane }).where(eq(schema.profile.id, pid));
+      } else {
+        // First write of any kind for this driver — create the row
+        // with the same standard defaults the PIN action uses.
+        await db.insert(schema.profile).values({
+          id: pid, heightFt: 13, heightIn: 6, weightLbs: 80000, lengthFt: 53, mpg: 6.5,
+          dieselPrice: 3.89, tankRangeMi: 1000, lovesOff: false, pilotOff: false,
+          autoRoute: true, autoTrip: true, autoAlerts: true, autoFuel: true, autoSeal: true,
+          priority1: "safety", priority2: "net", priority3: "time", chatName: "Driver",
+          taxLane: args.lane, updatedAt: new Date(),
+        });
+      }
+      const access = await receiptBookAccessFor(ctx);
+      ctx.invalidateQueries();
+      return { taxLane: args.lane, allowed: access.allowed, reason: access.reason };
+    },
+  }),
+
+  exportReceiptBook: defineAction({
+    description: "The year's Receipt Book as one CSV — every receipt with its deductible figure and the year's deductible total. Tax time is one export.",
+    request: z.object({ year: z.number().int().min(1990).max(2100) }),
+    response: z.object({
+      filename: z.string(),
+      csv: z.string(),
+      count: z.number(),
+      deductibleTotal: z.number(),
+    }),
+    async handler(ctx, args) {
+      const access = await receiptBookAccessFor(ctx);
+      if (!access.allowed) throw new Error(access.reason);
+      const db = ctx.db<typeof schema>();
+      const rows = await db.select().from(schema.receiptBook);
+      const likes = rows.map((r) => ({
+        spentAtMs: r.spentAt.getTime(),
+        category: r.category,
+        vendor: r.vendor,
+        total: r.total,
+        foodAmount: r.foodAmount,
+        nonFoodAmount: r.nonFoodAmount,
+        foodTaxAmount: r.foodTaxAmount,
+      }));
+      const summary = summarizeReceiptBook(likes, args.year);
+      return {
+        filename: `receipt-book-${args.year}.csv`,
+        csv: receiptBookCsv(likes, args.year),
+        count: summary.yearTotals.count,
+        deductibleTotal: summary.yearTotals.deductible,
       };
     },
   }),

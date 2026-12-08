@@ -23,6 +23,15 @@
 //    out-of-pocket expenses are different dollars; each is subtracted
 //    exactly once. Per diem never enters — it is non-taxable, paid
 //    separately, and never part of a filing gross.
+//  - The Receipt Book (2026-12-08) rides as a FOURTH pile: each
+//    receipt's deductible figure (figured in receiptBook.ts — meals
+//    at 80% of food + its tax, business categories at 100%, personal
+//    at 0) nets against its period exactly like an expense. It is a
+//    separate pile from the expense tracker on purpose: a dollar
+//    belongs in ONE pile, and the card's note tells the driver so —
+//    the same receipt logged in both would be counted twice, and no
+//    sum here can see that; the piles' honesty is the driver's, the
+//    same as stub fuel lines vs logged fuel.
 //  - The estimate is a SET-ASIDE figure, built to err high, never low:
 //    self-employment tax at the real Schedule SE shape — 15.3% on
 //    92.35% of net — figured BEFORE the Social Security wage cap (a
@@ -56,6 +65,12 @@ export interface QuarterlyFuelLike {
   total: number;
 }
 
+export interface QuarterlyReceiptLike {
+  spentAtMs: number;
+  /** The receipt's deductible figure (receiptBook.ts figures it). */
+  deductible: number;
+}
+
 export type DueState = "upcoming" | "open" | "past";
 
 export interface QuarterlyPeriod {
@@ -76,7 +91,9 @@ export interface QuarterlyPeriod {
   expenses: number;
   /** Fuel purchases, kept apart from expenses so nothing double-counts. */
   fuel: number;
-  /** gross − stub deductions − expenses − fuel. May be negative. */
+  /** Receipt Book deductions, their own pile (see the header). */
+  receiptDeductions: number;
+  /** gross − stub deductions − expenses − fuel − receipt deductions. May be negative. */
   net: number;
   /** Self-employment tax estimate on max(0, net). */
   seTax: number;
@@ -97,6 +114,7 @@ export interface QuarterlyTaxSummary {
     stubDeductions: number;
     expenses: number;
     fuel: number;
+    receiptDeductions: number;
     net: number;
     seTax: number;
     incomeTax: number;
@@ -154,9 +172,10 @@ export function summarizeQuarterlyTax(
   year: number,
   incomeRatePct: number,
   nowMs: number,
+  receipts: QuarterlyReceiptLike[] = [],
 ): QuarterlyTaxSummary {
   const rate = clampIncomeRatePct(incomeRatePct);
-  const buckets = PERIOD_DEFS.map(() => ({ grossC: 0, stubC: 0, expC: 0, fuelC: 0, count: 0 }));
+  const buckets = PERIOD_DEFS.map(() => ({ grossC: 0, stubC: 0, expC: 0, fuelC: 0, receiptC: 0, count: 0 }));
 
   for (const e of entries) {
     if (e.kind !== "1099" || e.isForm) continue;
@@ -180,10 +199,16 @@ export function summarizeQuarterlyTax(
     if (d.getUTCFullYear() !== year) continue;
     buckets[periodForMonth(d.getUTCMonth()) - 1]!.fuelC += toCents(f.total);
   }
+  for (const r of receipts) {
+    if (!Number.isFinite(r.spentAtMs) || !Number.isFinite(r.deductible)) continue;
+    const d = new Date(r.spentAtMs);
+    if (d.getUTCFullYear() !== year) continue;
+    buckets[periodForMonth(d.getUTCMonth()) - 1]!.receiptC += toCents(r.deductible);
+  }
 
   const periods: QuarterlyPeriod[] = PERIOD_DEFS.map((def, i) => {
     const b = buckets[i]!;
-    const netC = b.grossC - b.stubC - b.expC - b.fuelC;
+    const netC = b.grossC - b.stubC - b.expC - b.fuelC - b.receiptC;
     const taxableC = Math.max(0, netC);
     // Schedule SE shape: 92.35% of net is subject to the 15.3% rate.
     const seTaxC = Math.round(Math.round(taxableC * 0.9235) * 0.153);
@@ -206,6 +231,7 @@ export function summarizeQuarterlyTax(
       stubDeductions: fromCents(b.stubC),
       expenses: fromCents(b.expC),
       fuel: fromCents(b.fuelC),
+      receiptDeductions: fromCents(b.receiptC),
       net: fromCents(netC),
       seTax: fromCents(seTaxC),
       incomeTax: fromCents(incomeTaxC),
@@ -224,6 +250,7 @@ export function summarizeQuarterlyTax(
       stubDeductions: sum((p) => p.stubDeductions),
       expenses: sum((p) => p.expenses),
       fuel: sum((p) => p.fuel),
+      receiptDeductions: sum((p) => p.receiptDeductions),
       net: sum((p) => p.net),
       seTax: sum((p) => p.seTax),
       incomeTax: sum((p) => p.incomeTax),

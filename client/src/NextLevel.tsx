@@ -1218,7 +1218,7 @@ function QuarterlyTaxCard() {
           <div className="mt-3 grid gap-2 md:grid-cols-2">
             {d.periods.map((p) => {
               const chip = chipFor(p.dueState);
-              const active = p.count > 0 || p.expenses > 0 || p.fuel > 0;
+              const active = p.count > 0 || p.expenses > 0 || p.fuel > 0 || p.receiptDeductions > 0;
               return (
                 <div key={p.period} className="min-w-0 rounded-xl bg-[var(--surface)] px-3 py-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -1234,6 +1234,7 @@ function QuarterlyTaxCard() {
                         <li className="flex justify-between gap-2 text-[var(--dim)]"><span>− Stub deductions</span><span>{money(p.stubDeductions)}</span></li>
                         <li className="flex justify-between gap-2 text-[var(--dim)]"><span>− Expenses</span><span>{money(p.expenses)}</span></li>
                         <li className="flex justify-between gap-2 text-[var(--dim)]"><span>− Fuel</span><span>{money(p.fuel)}</span></li>
+                        {p.receiptDeductions > 0 && <li className="flex justify-between gap-2 text-[var(--dim)]"><span>− Receipt Book</span><span>{money(p.receiptDeductions)}</span></li>}
                         <li className="flex justify-between gap-2 border-t border-[var(--border)] pt-1"><span className="font-semibold">Net</span><strong>{money(p.net)}</strong></li>
                         <li className="flex justify-between gap-2"><span>Self-employment tax est.</span><span>{money(p.seTax)}</span></li>
                         <li className="flex justify-between gap-2"><span>Income tax est. @ {d.incomeRatePct}%</span><span>{money(p.incomeTax)}</span></li>

@@ -75,6 +75,17 @@ export const profile = sqliteTable("profile", {
   // with no load rate on file the app says so instead of inventing one.
   payBasis: text("pay_basis").notNull().default("cpm"),
   driverPayPct: real("driver_pay_pct"),
+  // Tax lane (migration 0147, Receipt Book): HOW the driver is paid
+  // for tax purposes — "1099" (contract driver / files their own
+  // taxes) or "w2" (employee; the company withholds). The driver's
+  // own declaration, null until they pick one. It gates ONLY the
+  // Receipt Book (receiptBook.ts): solo owner-operators and fleet
+  // owners never need it (their seat already says they file their
+  // own), but a driver seated under a company's fleet is a 1099
+  // contractor or a W-2 employee and the seat alone can't tell —
+  // this field is that tell, and a 1099 pay entry in the Pay Book
+  // counts as the same declaration made in dollars.
+  taxLane: text("tax_lane"),
   // HOS cycle type (migration 0139, audit A3 — 49 CFR 395.3(b)):
   // the cycle limit follows the CARRIER's operating schedule —
   // "60/7" (60 hours in 7 days, carriers not operating every day)
@@ -2766,6 +2777,43 @@ export const expenses = sqliteTable("expenses", {
   receiptBlobKey: text("receipt_blob_key"),
   receiptMime: text("receipt_mime"),
   receiptSha256: text("receipt_sha256"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+// Receipt Book (migration 0147): the driver's own receipt ledger for
+// tax time — owner-operators and 1099 contract drivers only (gating
+// in receiptBook.ts; W-2 employee drivers' expenses are not theirs to
+// deduct). Deliberately a SEPARATE table from `expenses`: the expense
+// tracker feeds cost-per-mile at full amount, while a Receipt Book
+// row carries the tax split — for a meals receipt the food / not-food
+// / food-tax parts, so the deductible figure (80% of food + its tax
+// for meals, 100% for fuel/supplies/other, 0 for personal) is figured
+// by receiptBook.ts and rolled into the Quarterly Tax card as its own
+// pile. A dollar belongs in ONE pile: the tax card adds the piles, so
+// the same receipt is never logged in both. The photo is optional —
+// a typed-in receipt with no photo is a full row.
+export const receiptBook = sqliteTable("receipt_book", {
+  // Auth Phase 2b: owning profile (host-stamped on insert, host-filtered
+  // on read/update/delete — see host/ctx.ts scopedDb). Null only on
+  // pre-auth rows.
+  profileId: integer("profile_id"),
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  spentAt: integer("spent_at", { mode: "timestamp_ms" }).notNull(),
+  category: text("category").notNull(), // meals | fuel | supplies | other | personal
+  vendor: text("vendor"),
+  total: real("total").notNull(),
+  // Meals split (null on every non-meals row, and null on a meals row
+  // where the driver entered only the total — the deduction then runs
+  // at 80% of the total). foodTax is the tax on the FOOD part only.
+  foodAmount: real("food_amount"),
+  nonFoodAmount: real("non_food_amount"),
+  foodTaxAmount: real("food_tax_amount"),
+  notes: text("notes"),
+  photoBlobKey: text("photo_blob_key"),
+  photoMime: text("photo_mime"),
+  photoSha256: text("photo_sha256"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date()),

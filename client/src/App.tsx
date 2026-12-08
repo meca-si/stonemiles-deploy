@@ -189,7 +189,7 @@ import { TOOL_GROUPS, type ToolItem } from "./toolDirectory";
 import { WORKSPACES } from "./workspaces";
 import { onAnchorReveal, revealAnchor } from "./anchorReveal";
 import { asLang, destForLocalizedQuery, destLabel, localeFor, pairText, t as tt, type Lang } from "./i18n";
-import { BusinessProfilePanel, MONEY_HUB_ANCHOR_SECTION, MoneyFlowHub, MoneyOverviewPanel, PayRpmCard, RateWatchCard, SettlementCheckPanel, type MoneyHubSection } from "./MoneyFlow";
+import { BusinessProfilePanel, MONEY_HUB_ANCHOR_SECTION, MoneyFlowHub, MoneyOverviewPanel, PayRpmCard, RateWatchCard, ReceiptBookPanel, SettlementCheckPanel, type MoneyHubSection } from "./MoneyFlow";
 import {
   OFFLINE_BADGE,
   OFFLINE_CAPTURED_LINE,
@@ -18167,6 +18167,14 @@ export function App() {
             <RateWatchCard />
             <MoneyPanel setBanner={setBanner} lang={lang} />
             <PayBookPanel setBanner={setBanner} openSignal={payBookJumpNonce} lang={lang} />
+            {/* RECEIPT BOOK (2026-12-08): the driver's own receipt
+                ledger for tax time, right under the Pay Book whose
+                Quarterly Tax card its totals roll into. The server
+                gates it to owner-operators + 1099 drivers; a W-2
+                driver sees the plain reason, never a dead panel. */}
+            <div id="receipt-book" className="scroll-mt-4">
+              <ReceiptBookPanel setBanner={setBanner} lang={lang} />
+            </div>
             {/* Security Pack 2 step-up: settlement views need a fresh PIN. */}
             <div id="settlement-checker" className="scroll-mt-4">
               <SensitiveGate area="Settlements">

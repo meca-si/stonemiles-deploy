@@ -138,6 +138,11 @@
 // hours; reading lat / lon / temp), +2 booleans (the simulated
 // markers on dashcam events and fault reports); the secret /
 // clip / evidence / code columns are plain text.
+// Migration 0147 (Receipt Book) adds +1 table (receipt_book),
+// +1 autoincrement PK, +2 timestamp_ms (receipt spent/created),
+// +4 REAL (total + the meals split: food / non-food / food tax);
+// the profile tax_lane column is plain text and rides the
+// unchanged text rule.
 // Migration 0138 (Driver Calendar) adds +5 tables
 // (fleet_calendar_settings, off_duty_requests,
 // load_release_requests, load_reassignments,
@@ -195,8 +200,8 @@ src = src.replace(
 // Import line.
 replaceAll(
   "import line",
-  /import \{ integer, primaryKey, real, sqliteTable, text \} from "drizzle-orm\/sqlite-core";/,
-  'import {\n  boolean,\n  doublePrecision,\n  integer,\n  pgTable,\n  primaryKey,\n  serial,\n  text,\n  timestamp,\n} from "drizzle-orm/pg-core";',
+  /import \{ integer, primaryKey, real, sqliteTable, text, uniqueIndex \} from "drizzle-orm\/sqlite-core";/,
+  'import {\n  boolean,\n  doublePrecision,\n  integer,\n  pgTable,\n  primaryKey,\n  serial,\n  text,\n  timestamp,\n  uniqueIndex,\n} from "drizzle-orm/pg-core";',
   1,
 );
 
@@ -206,22 +211,22 @@ replaceAll(
   'integer mode "boolean" -> boolean',
   /integer\(("[a-z0-9_]+"), \{ mode: "boolean" \}\)/g,
   "boolean($1)",
-  112,
+  113,
 );
 replaceAll(
   'integer mode "timestamp_ms" -> timestamp(tz, date)',
   /integer\(("[a-z0-9_]+"), \{ mode: "timestamp_ms" \}\)/g,
   'timestamp($1, { withTimezone: true, mode: "date" })',
-  422,
+  441,
 );
 replaceAll(
   "autoincrement PK -> serial",
   /integer\(("[a-z0-9_]+")\)\.primaryKey\(\{ autoIncrement: true \}\)/g,
   "serial($1).primaryKey()",
-  172,
+  178,
 );
-replaceAll("sqliteTable -> pgTable", /\bsqliteTable\(/g, "pgTable(", 207);
-replaceAll("real -> doublePrecision", /\breal\(/g, "doublePrecision(", 199);
+replaceAll("sqliteTable -> pgTable", /\bsqliteTable\(/g, "pgTable(", 213);
+replaceAll("real -> doublePrecision", /\breal\(/g, "doublePrecision(", 206);
 
 // Leftovers: any of these means the source schema grew a shape this
 // transform does not know. Fail, don't guess.

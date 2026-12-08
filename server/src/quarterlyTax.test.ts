@@ -152,6 +152,36 @@ describe("summarizeQuarterlyTax — the estimate", () => {
   });
 });
 
+describe("summarizeQuarterlyTax — the Receipt Book pile", () => {
+  test("receipt deductions net against their IRS period like expenses do", () => {
+    const s = summarizeQuarterlyTax(
+      [check("2026-02-10T17:00:00Z", 5000)],
+      [],
+      [],
+      2026,
+      12,
+      NOW,
+      [
+        { spentAtMs: ms("2026-02-11T12:00:00Z"), deductible: 97.42 }, // P1 (Jan–Mar)
+        { spentAtMs: ms("2026-05-01T12:00:00Z"), deductible: 300 }, // P2 (Apr–May)
+        { spentAtMs: ms("2025-02-11T12:00:00Z"), deductible: 999 }, // wrong year — ignored
+      ],
+    );
+    expect(s.periods[0]!.receiptDeductions).toBe(97.42);
+    expect(s.periods[0]!.net).toBe(4902.58);
+    expect(s.periods[1]!.receiptDeductions).toBe(300);
+    expect(s.totals.receiptDeductions).toBe(397.42);
+    expect(s.totals.net).toBe(4602.58);
+  });
+
+  test("no receipts argument = the piles read exactly as before", () => {
+    const s = summarizeQuarterlyTax([check("2026-02-10T17:00:00Z", 5000)], [], [], 2026, 12, NOW);
+    expect(s.periods[0]!.receiptDeductions).toBe(0);
+    expect(s.periods[0]!.net).toBe(5000);
+    expect(s.totals.receiptDeductions).toBe(0);
+  });
+});
+
 describe("clampIncomeRatePct", () => {
   test("clamps to 0–40 and defaults broken input to 12", () => {
     expect(clampIncomeRatePct(12)).toBe(12);

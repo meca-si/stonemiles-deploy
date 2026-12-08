@@ -91,10 +91,24 @@ export const profile = pgTable("profile", {
   // with no load rate on file the app says so instead of inventing one.
   payBasis: text("pay_basis").notNull().default("cpm"),
   driverPayPct: doublePrecision("driver_pay_pct"),
-  // HOS cycle type (migration 0032, audit A3 — 49 CFR 395.3(b)):
-  // PG twin of the sqlite column — see schema-sqlite.ts. "60/7" |
-  // "70/8"; the driver's own setting, overridden by the fleet's
-  // company_setup.cycle_type when that is set.
+  // Tax lane (migration 0147, Receipt Book): HOW the driver is paid
+  // for tax purposes — "1099" (contract driver / files their own
+  // taxes) or "w2" (employee; the company withholds). The driver's
+  // own declaration, null until they pick one. It gates ONLY the
+  // Receipt Book (receiptBook.ts): solo owner-operators and fleet
+  // owners never need it (their seat already says they file their
+  // own), but a driver seated under a company's fleet is a 1099
+  // contractor or a W-2 employee and the seat alone can't tell —
+  // this field is that tell, and a 1099 pay entry in the Pay Book
+  // counts as the same declaration made in dollars.
+  taxLane: text("tax_lane"),
+  // HOS cycle type (migration 0139, audit A3 — 49 CFR 395.3(b)):
+  // the cycle limit follows the CARRIER's operating schedule —
+  // "60/7" (60 hours in 7 days, carriers not operating every day)
+  // or "70/8" (70 in 8). The driver's own setting; a fleet's
+  // company_setup.cycle_type overrides it for the company's
+  // drivers when set. Default '70/8' — the pre-0139 behaviour, so
+  // no driver's hours change until someone picks the other cycle.
   cycleType: text("cycle_type").notNull().default("70/8"),
   // The driver's OWN per-load fee percentages (migration 0115): what
   // THEIR factoring company and THEIR dispatcher take out of a load's
@@ -1104,8 +1118,11 @@ export const companySetup = pgTable("company_setup", {
   // default with a per-driver override on company_members.
   autoLogEnabled: boolean("auto_log_enabled").notNull().default(false),
   autoLogNotify: text("auto_log_notify").notNull().default("immediate"), // immediate | digest
-  // HOS cycle type fleet override (migration 0032, audit A3):
-  // "60/7" | "70/8" | null — see schema-sqlite.ts.
+  // HOS cycle type fleet override (migration 0139, audit A3 —
+  // 49 CFR 395.3(b)): "60/7" | "70/8" | null. Null = no override —
+  // each driver's own profile setting governs. When set, it is
+  // the cycle every HOS engine uses for this company's drivers,
+  // because the cycle follows the carrier's operating schedule.
   cycleType: text("cycle_type"),
   updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
     .notNull()
@@ -1158,8 +1175,11 @@ export const dailyLogs = pgTable("daily_logs", {
   loadsDelivered: integer("loads_delivered").notNull().default(0),
   detentionText: text("detention_text"),
   criticalDefect: boolean("critical_defect").notNull().default(false),
-  // Log certification (migration 0032, audit A1 — 49 CFR
-  // 395.8(d)(5)): PG twin — see schema-sqlite.ts.
+  // Log certification (migration 0139, audit A1 — 49 CFR
+  // 395.8(d)(5)): the driver's typed name certifying the day's
+  // entries true and correct, and when they certified. Null =
+  // not yet certified — shown honestly as such, never backfilled.
+  // The attestation is also sealed into the chain payload.
   certifiedName: text("certified_name"),
   certifiedAt: timestamp("certified_at", { withTimezone: true, mode: "date" }),
 });
@@ -1355,7 +1375,7 @@ export const appSettings = pgTable("app_settings", {
   // Display-only — routing, alerts, and data never consult either.
   mapEnhancedView: boolean("map_enhanced_view").notNull().default(true),
   mapTiltMode: text("map_tilt_mode").notNull().default("auto"), // auto | flat | tilted
-  // 3D view (migration 0039): the opt-in 3D driving view (x's call
+  // 3D view (migration 0146): the opt-in 3D driving view (x's call
   // 2026-11-25 — simple face default, 3D optional). ON leans the Go
   // camera in and shows the Streets style's building extrusions.
   // Display-only, like the rest of the map prefs.
@@ -1888,9 +1908,11 @@ export const loads = pgTable("loads", {
   // broker_link | board_post | manual | null (unknown / predates capture)
   brokerSource: text("broker_source"),
   brokerLinkId: integer("broker_link_id"),
-  // Load identity fields (migration 0144 / pg 0037): the load's own
-  // printed number, street addresses, consignee, carrier, and free
-  // notes as real columns. All null on older loads.
+  // Load identity fields (migration 0144): the load's own printed
+  // number, street addresses, consignee, carrier, and free notes —
+  // real columns at last. Before this they lived only in the
+  // rate-con snapshot (and only when a document was attached), so
+  // hand-typed values vanished on save. All null on older loads.
   loadNumber: text("load_number"),
   pickupAddress: text("pickup_address"),
   deliveryAddress: text("delivery_address"),
@@ -2771,6 +2793,43 @@ export const expenses = pgTable("expenses", {
   receiptBlobKey: text("receipt_blob_key"),
   receiptMime: text("receipt_mime"),
   receiptSha256: text("receipt_sha256"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+// Receipt Book (migration 0147): the driver's own receipt ledger for
+// tax time — owner-operators and 1099 contract drivers only (gating
+// in receiptBook.ts; W-2 employee drivers' expenses are not theirs to
+// deduct). Deliberately a SEPARATE table from `expenses`: the expense
+// tracker feeds cost-per-mile at full amount, while a Receipt Book
+// row carries the tax split — for a meals receipt the food / not-food
+// / food-tax parts, so the deductible figure (80% of food + its tax
+// for meals, 100% for fuel/supplies/other, 0 for personal) is figured
+// by receiptBook.ts and rolled into the Quarterly Tax card as its own
+// pile. A dollar belongs in ONE pile: the tax card adds the piles, so
+// the same receipt is never logged in both. The photo is optional —
+// a typed-in receipt with no photo is a full row.
+export const receiptBook = pgTable("receipt_book", {
+  // Auth Phase 2b: owning profile (host-stamped on insert, host-filtered
+  // on read/update/delete — see host/ctx.ts scopedDb). Null only on
+  // pre-auth rows.
+  profileId: integer("profile_id"),
+  id: serial("id").primaryKey(),
+  spentAt: timestamp("spent_at", { withTimezone: true, mode: "date" }).notNull(),
+  category: text("category").notNull(), // meals | fuel | supplies | other | personal
+  vendor: text("vendor"),
+  total: doublePrecision("total").notNull(),
+  // Meals split (null on every non-meals row, and null on a meals row
+  // where the driver entered only the total — the deduction then runs
+  // at 80% of the total). foodTax is the tax on the FOOD part only.
+  foodAmount: doublePrecision("food_amount"),
+  nonFoodAmount: doublePrecision("non_food_amount"),
+  foodTaxAmount: doublePrecision("food_tax_amount"),
+  notes: text("notes"),
+  photoBlobKey: text("photo_blob_key"),
+  photoMime: text("photo_mime"),
+  photoSha256: text("photo_sha256"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
     .notNull()
     .$defaultFn(() => new Date()),
@@ -5071,8 +5130,14 @@ export const dvirDefectLinks = pgTable("dvir_defect_links", {
   dvirId: integer("dvir_id").notNull(),
   item: text("item").notNull(),
   maintenanceEntryId: integer("maintenance_entry_id").notNull(),
-  // Carrier repair certification (migration 0032, audit A5 —
-  // 49 CFR 396.11(a)(2)): PG twin — see schema-sqlite.ts.
+  // Carrier repair certification (migration 0139, audit A5 —
+  // 49 CFR 396.11(a)(2)): when the linked maintenance entry is
+  // closed, the closure records WHO certified the defect handled
+  // and the determination — "repaired" or "repair_not_necessary"
+  // — on the defect's own link row, so the certification lives
+  // with the DVIR record (and is sealed in the chain). Null =
+  // not certified (the defect is still open, or was closed
+  // before this record existed).
   certifiedBy: text("certified_by"),
   repairDetermination: text("repair_determination"), // repaired | repair_not_necessary
   certifiedAt: timestamp("certified_at", { withTimezone: true, mode: "date" }),
@@ -5634,9 +5699,15 @@ export const offDutyRequests = pgTable("off_duty_requests", {
     .$defaultFn(() => new Date()),
 });
 
-// The driver's OWN calendar events (migration 0145 / pg 0038) —
-// see schema-sqlite.ts. type: home_time | appointment | personal |
-// maintenance | other. Owned by profile (scopedDb-stamped).
+// The driver's OWN calendar events (migration 0145): free-form
+// entries the driver adds, edits, and deletes on the Schedule
+// calendar — home time he just wants on the calendar, an
+// appointment, a maintenance block. Unlike off_duty_requests these
+// carry no approval flow and no commitment shadow: they are the
+// driver's own record, owned by his profile (host-stamped on
+// insert, host-filtered on read/update/delete — see host/ctx.ts
+// scopedDb), and they render on getCalendar as kind "user_event".
+// type: home_time | appointment | personal | maintenance | other
 export const calendarEvents = pgTable("calendar_events", {
   profileId: integer("profile_id"),
   id: serial("id").primaryKey(),
@@ -6041,11 +6112,18 @@ export const trailerReadings = pgTable("trailer_readings", {
 });
 
 // Driver review of an owner/dispatch HOS log correction (migration
-// 0033, audit B2 — owner's ruling 2026-11-15): PG twin of the SQLite
-// table in schema-sqlite.ts. The review decision seals into the
-// chain (ids + state only); the dispute note lives only here.
+// 0140, audit B2 — owner's ruling 2026-11-15): when a fleet owner or
+// dispatch seat corrects ANOTHER driver's log entry, the correction
+// waits for the driver's acknowledge/dispute before it stands. The
+// review DECISION itself seals into the chain
+// (duty_correction_review: ids + state only); this row is the
+// review surface's working record and the ONLY place the driver's
+// dispute note lives — note bodies never ride chain payloads (the
+// pulse-survey house pattern). One row per correction: a correction
+// is reviewed exactly once.
 export const dutyCorrectionReviews = pgTable("duty_correction_reviews", {
   id: serial("id").primaryKey(),
+  /** Chain row id of the duty_correction this review decides. */
   correctionId: integer("correction_id").notNull().unique(),
   targetUsername: text("target_username").notNull(),
   editorUsername: text("editor_username").notNull(),
@@ -6060,11 +6138,15 @@ export const dutyCorrectionReviews = pgTable("duty_correction_reviews", {
     .$defaultFn(() => new Date()),
 });
 
-// Per-payer PAY LAG for the settlement check (migration 0034,
-// owner's build 2026-11-15): PG twin of the SQLite table in
-// schema-sqlite.ts — see that file's header. One row per (driver,
-// payer); drives every automatic settlement-check window for the
-// payer. Username-keyed; readers scope explicitly.
+// Per-payer PAY LAG for the settlement check (migration 0141,
+// owner's build 2026-11-15): how many days after a work period
+// this payer settles it — 0 = same week, 7 = a week in the hole,
+// up to 30. One row per (driver, payer): the driver sets it once
+// per carrier and it drives every automatic settlement-check
+// window for that payer. Username-keyed like pay_entries (no
+// profile_id) — readers scope by the caller's username explicitly.
+// payer_key is the normalized match key (trimmed, lowercased);
+// payer keeps the display spelling the driver set it under.
 export const payerPayLag = pgTable(
   "payer_pay_lag",
   {
@@ -6083,9 +6165,15 @@ export const payerPayLag = pgTable(
   (t) => [uniqueIndex("payer_pay_lag_username_payer_key_unique").on(t.username, t.payerKey)],
 );
 
-// Per-entry settlement-check OVERRIDES (migration 0034, same
-// build): PG twin of the SQLite table in schema-sqlite.ts — see
-// that file's header. One row per (driver, pay entry).
+// Per-entry settlement-check OVERRIDES (migration 0141, same
+// build): the driver's verify-and-edit layer for ONE Pay Book
+// entry — a window override (window_from_at/window_to_at, both
+// null = the automatic window) plus load hold-outs / pull-ins
+// (JSON arrays of load ids). Overrides steer only that entry's
+// check; they never touch sealed loads or the entry's own
+// figures, and an adjusted check is labelled as adjusted on its
+// face. One row per (driver, pay entry); username-keyed like
+// pay_entries — readers scope by the caller's username.
 export const payEntryCheckOverrides = pgTable(
   "pay_entry_check_overrides",
   {

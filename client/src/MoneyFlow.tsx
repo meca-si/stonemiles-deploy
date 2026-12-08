@@ -3187,3 +3187,355 @@ export function MoneyOverviewPanel() {
     </Section>
   );
 }
+
+// ---------- Receipt Book ------------------------------------------------------
+// The driver's own receipt ledger for tax time (2026-12-08): snap a
+// photo of a receipt (or type it in — the photo is optional), pick
+// what it was for, and the app keeps the deductible figure — meals
+// at 80% of the food and its tax (the DOT driver rate), fuel /
+// supplies / other at 100%, personal stored but never counted. The
+// year's deductible total rolls into the Quarterly Tax card, and the
+// whole year downloads as one CSV. Owner-operators and 1099 drivers
+// only — the server gates it (receiptBook.ts) and a W-2 driver sees
+// the plain reason instead of a book that would mislead them.
+// Design law: big tap targets, plain words, one action per surface.
+
+const RECEIPT_CATS = [
+  { id: "meals", label: "Meals" },
+  { id: "fuel", label: "Fuel" },
+  { id: "supplies", label: "Supplies" },
+  { id: "other", label: "Other" },
+  { id: "personal", label: "Personal" },
+] as const;
+type ReceiptCat = (typeof RECEIPT_CATS)[number]["id"];
+
+export function ReceiptBookPanel({ setBanner }: { setBanner: Banner; lang?: Lang }) {
+  const queryClient = useQueryClient();
+  const [year, setYear] = useState(() => new Date().getFullYear());
+  const q = useQuery({ queryKey: ["receipt-book", year], queryFn: () => api.getReceiptBook({ year }) });
+  const d = q.data;
+
+  const todayIso = () => {
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+  };
+  const [formOpen, setFormOpen] = useState(false);
+  const [date, setDate] = useState(todayIso);
+  const [vendor, setVendor] = useState("");
+  const [category, setCategory] = useState<ReceiptCat>("meals");
+  const [total, setTotal] = useState("");
+  const [food, setFood] = useState("");
+  const [notFood, setNotFood] = useState("");
+  const [foodTax, setFoodTax] = useState("");
+  const [photo, setPhoto] = useState<{ base64: string; mime: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["receipt-book"] });
+    void queryClient.invalidateQueries({ queryKey: ["quarterly-tax"] });
+  };
+
+  async function onPhotoFile(e: ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const enc = await fileToBase64(f);
+    setPhoto({ base64: enc.dataBase64, mime: enc.mimeType || f.type || "image/jpeg" });
+  }
+
+  const numOrNull = (s: string) => {
+    const n = parseFloat(s);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+
+  async function save() {
+    const totalNum = parseFloat(total);
+    if (!date) {
+      setBanner("Pick the date on the receipt first.");
+      return;
+    }
+    if (!Number.isFinite(totalNum) || totalNum <= 0) {
+      setBanner("Type the receipt total — the full amount on the receipt.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await api.addReceipt({
+        spentAt: `${date}T12:00:00.000Z`,
+        category,
+        vendor: vendor.trim() || null,
+        total: totalNum,
+        foodAmount: category === "meals" ? numOrNull(food) : null,
+        nonFoodAmount: category === "meals" ? numOrNull(notFood) : null,
+        foodTaxAmount: category === "meals" ? numOrNull(foodTax) : null,
+        notes: null,
+        photoDataBase64: photo?.base64 ?? null,
+        photoMime: photo?.mime ?? null,
+      });
+      setBanner(
+        r.deductible > 0
+          ? `Receipt saved — ${money(r.deductible)} of it counts toward your taxes.`
+          : "Receipt saved — personal receipts are kept for your records and don't count toward taxes.",
+      );
+      setVendor("");
+      setTotal("");
+      setFood("");
+      setNotFood("");
+      setFoodTax("");
+      setPhoto(null);
+      setFormOpen(false);
+      refresh();
+    } catch {
+      setBanner("Couldn't save that receipt — check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function downloadYear() {
+    try {
+      const r = await api.exportReceiptBook({ year });
+      downloadTextFile(r.filename, r.csv, "text/csv");
+      setBanner(`${year} Receipt Book downloaded — ${r.count} receipt${r.count === 1 ? "" : "s"}, ${money(r.deductibleTotal)} deductible.`);
+    } catch {
+      setBanner("Couldn't build the download — try again in a moment.");
+    }
+  }
+
+  const fmtDate = (iso: string) => {
+    const dt = new Date(iso);
+    return dt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  };
+
+  return (
+    <Section title="🧾 Receipt Book" ariaLabel="Receipt Book — your receipts and what they deduct at tax time">
+      {q.isLoading && <p className="mt-1 text-sm text-[var(--dim)]">Opening your Receipt Book…</p>}
+      {!q.isLoading && !d && <p className="mt-1 text-sm text-[var(--dim)]">The Receipt Book couldn&apos;t load — try again in a moment.</p>}
+
+      {d && !d.allowed && (
+        <div className="mt-1">
+          <p className="text-sm leading-relaxed text-[var(--dim)]">{d.reason}</p>
+          {d.seatRole === "driver" && (
+            <button
+              type="button"
+              className="btn-press btn-neon mt-3 w-full rounded-xl px-4 py-3.5 text-base font-bold"
+              aria-label="I am paid on a 1099 — open my Receipt Book"
+              onClick={() => {
+                void api
+                  .setReceiptBookTaxLane({ lane: "1099" })
+                  .then((r) => {
+                    setBanner(r.allowed ? "Receipt Book open — you're set as paid on a 1099." : r.reason);
+                    refresh();
+                  })
+                  .catch(() => setBanner("Couldn't set that — try again."));
+              }}
+            >
+              I&apos;m paid on a 1099 — open my Receipt Book
+            </button>
+          )}
+        </div>
+      )}
+
+      {d && d.allowed && (
+        <div className="mt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm leading-relaxed text-[var(--dim)]">
+              Every receipt you keep here, with what it deducts. Meals count at 80% of the food and its tax — the DOT driver rate. These totals roll into your Quarterly Tax card.
+            </p>
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              Year
+              <select
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-2.5 py-2 text-sm font-bold text-[var(--text)]"
+                value={year}
+                aria-label="Year for the Receipt Book"
+                onChange={(e) => setYear(parseInt(e.target.value, 10) || new Date().getFullYear())}
+              >
+                {[...new Set([new Date().getFullYear(), year, ...d.availableYears])].sort((a, b) => b - a).map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="mt-3 rounded-xl bg-[var(--surface2)] px-3 py-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-condensed text-base font-bold">{year} deductible so far</span>
+              <span className="font-condensed text-2xl font-bold tnum">{money(d.yearTotals.deductible)}</span>
+            </div>
+            <p className="mt-0.5 text-xs text-[var(--dim)]">
+              {d.yearTotals.count} receipt{d.yearTotals.count === 1 ? "" : "s"} · {money(d.yearTotals.spent)} spent
+            </p>
+            <div className="mt-2 grid grid-cols-4 gap-1.5 text-center">
+              {d.quarters.map((qq, i) => (
+                <div key={i} className="rounded-lg bg-[var(--surface)] px-1 py-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-[var(--dim)]">Q{i + 1}</div>
+                  <div className="text-sm font-bold tnum">{money(qq.deductible)}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {!formOpen && (
+            <button
+              type="button"
+              className="btn-press btn-neon mt-3 w-full rounded-xl px-4 py-3.5 text-base font-bold"
+              aria-label="Add a receipt"
+              onClick={() => setFormOpen(true)}
+            >
+              + Add a receipt
+            </button>
+          )}
+
+          {formOpen && (
+            <div className="mt-3 rounded-xl border border-[var(--border)] p-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className={labelCls} htmlFor="rb-date">Date</label>
+                  <input id="rb-date" type="date" className={inputCls} value={date} aria-label="Receipt date" onChange={(e) => setDate(e.target.value)} />
+                </div>
+                <div>
+                  <label className={labelCls} htmlFor="rb-vendor">Store / vendor</label>
+                  <input id="rb-vendor" className={inputCls} value={vendor} aria-label="Store or vendor" placeholder="Walmart, Love's…" onChange={(e) => setVendor(e.target.value)} />
+                </div>
+              </div>
+
+              <span className={`${labelCls} mt-3`}>What was it for?</span>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Receipt category">
+                {RECEIPT_CATS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={category === c.id}
+                    aria-label={`Category: ${c.label}`}
+                    onClick={() => setCategory(c.id)}
+                    className={`btn-press rounded-xl px-4 py-3 text-sm font-bold ${category === c.id ? "btn-neon" : "bg-[var(--surface2)] border border-[var(--border)]"}`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-3">
+                <label className={labelCls} htmlFor="rb-total">Receipt total ($)</label>
+                <input id="rb-total" type="number" inputMode="decimal" min="0" step="0.01" className={inputCls} value={total} aria-label="Receipt total in dollars" placeholder="125.21" onChange={(e) => setTotal(e.target.value)} />
+              </div>
+
+              {category === "meals" && (
+                <div className="mt-3 rounded-xl bg-[var(--surface2)] px-3 py-3">
+                  <p className="text-sm font-semibold">Split the meal receipt — only the food counts.</p>
+                  <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className={labelCls} htmlFor="rb-food">Food ($)</label>
+                      <input id="rb-food" type="number" inputMode="decimal" min="0" step="0.01" className={inputCls} value={food} aria-label="Food amount in dollars" placeholder="114.89" onChange={(e) => setFood(e.target.value)} />
+                    </div>
+                    <div>
+                      <label className={labelCls} htmlFor="rb-notfood">Not food ($)</label>
+                      <input id="rb-notfood" type="number" inputMode="decimal" min="0" step="0.01" className={inputCls} value={notFood} aria-label="Not food amount in dollars" placeholder="3.18" onChange={(e) => setNotFood(e.target.value)} />
+                    </div>
+                    <div>
+                      <label className={labelCls} htmlFor="rb-foodtax">Tax on the food ($)</label>
+                      <input id="rb-foodtax" type="number" inputMode="decimal" min="0" step="0.01" className={inputCls} value={foodTax} aria-label="Tax on the food in dollars" placeholder="6.89" onChange={(e) => setFoodTax(e.target.value)} />
+                    </div>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+                    Add up the food lines, then the tax on just the food. 80% of food + its tax is your deduction. No split handy? Leave these blank — 80% of the total counts.
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <label className={`${smallBtn} cursor-pointer px-4 py-3`} aria-label="Add a photo of the receipt (optional)">
+                  {photo ? "📷 Photo added — tap to change" : "📷 Add a photo (optional)"}
+                  <input type="file" accept="image/jpeg,image/png" className="hidden" aria-label="Receipt photo" onChange={(e) => void onPhotoFile(e)} />
+                </label>
+                {photo && (
+                  <button type="button" className="text-xs font-bold underline" aria-label="Remove the photo" onClick={() => setPhoto(null)}>
+                    Remove photo
+                  </button>
+                )}
+              </div>
+
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  className="btn-press btn-neon flex-1 rounded-xl px-4 py-3.5 text-base font-bold"
+                  aria-label="Save this receipt"
+                  disabled={busy}
+                  onClick={() => void save()}
+                >
+                  {busy ? "Saving…" : "Save receipt"}
+                </button>
+                <button
+                  type="button"
+                  className={`${smallBtn} px-4 py-3.5`}
+                  aria-label="Cancel adding a receipt"
+                  onClick={() => setFormOpen(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-3 space-y-2">
+            {d.receipts.map((r) => (
+              <div key={r.id} className="flex items-start justify-between gap-2 rounded-xl bg-[var(--surface2)] px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold">
+                    {r.vendor || r.categoryLabel} <span className="font-normal text-[var(--dim)]">· {r.categoryLabel} · {fmtDate(r.spentAt)}</span>
+                  </p>
+                  <p className="text-xs text-[var(--dim)]">
+                    {r.category === "personal"
+                      ? `${money(r.total)} — personal, doesn't count`
+                      : `${money(r.total)} → ${money(r.deductible)} counts`}
+                    {r.hasPhoto && r.photoUrl ? (
+                      <>
+                        {" · "}
+                        <a href={r.photoUrl} target="_blank" rel="noreferrer" className="font-bold underline" aria-label={`See the photo for the ${r.categoryLabel} receipt at ${r.vendor ?? "this vendor"}`}>
+                          Photo
+                        </a>
+                      </>
+                    ) : r.hasPhoto ? " · Photo on file" : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="shrink-0 text-xs font-bold underline"
+                  aria-label={`Delete the ${r.categoryLabel} receipt${r.vendor ? ` at ${r.vendor}` : ""} for ${money(r.total)}`}
+                  onClick={() => {
+                    void api
+                      .deleteReceipt({ id: r.id })
+                      .then(() => {
+                        setBanner("Receipt deleted.");
+                        refresh();
+                      })
+                      .catch(() => setBanner("Couldn't delete that receipt — try again."));
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+            {d.receipts.length === 0 && !q.isLoading && (
+              <p className="text-sm text-[var(--dim)]">No receipts for {year} yet — tap “Add a receipt” and your first one takes ten seconds.</p>
+            )}
+          </div>
+
+          {d.receipts.length > 0 && (
+            <button
+              type="button"
+              className={`${smallBtn} mt-3 w-full px-4 py-3`}
+              aria-label={`Download the ${year} Receipt Book as a spreadsheet file`}
+              onClick={() => void downloadYear()}
+            >
+              ⬇ Download {year} — one file for tax time (CSV)
+            </button>
+          )}
+
+          <p className="mt-3 text-[11px] leading-relaxed text-[var(--dim)]">
+            A record for tax time, not tax advice and not a filing. Keep each dollar in one place: a receipt saved here should not also be logged as an expense or a fuel purchase, or it counts twice on the Quarterly Tax card.
+          </p>
+        </div>
+      )}
+    </Section>
+  );
+}
