@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { AuthGate } from "./AuthGate";
+import { BootSplash } from "./BootSplash";
 import { installHealthReporter } from "./healthReporter";
 import "./theme.css";
 import appIcon180 from "./assets/app-icon-180.png";
@@ -148,6 +149,10 @@ createRoot(rootEl).render(
   <StrictMode>
     <QueryClientProvider client={spaceQueryClient}>
       <div className="hatch-space-root" data-hatch-space-root>
+        {/* Boot splash (x, 2026-12-09): full-screen badge + safety
+            notice on every fresh open; fades on its own once AuthGate's
+            first auth check lands. Pure overlay — see BootSplash.tsx. */}
+        <BootSplash />
         <AuthGate>
           <App />
         </AuthGate>

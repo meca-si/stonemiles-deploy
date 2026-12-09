@@ -39,6 +39,7 @@ import {
   shouldClearDeviceSignOutMark,
   useDeviceSignOutMark,
 } from "./deviceSignOut";
+import { markBootReady } from "./bootSignal";
 
 interface MeState {
   signedIn: boolean;
@@ -1103,6 +1104,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // Boot splash (BootSplash.tsx): the first /auth/me resolution — any
+  // outcome — means the app underneath is up, so the splash may start
+  // its fade (it still honours its own minimum display time).
+  useEffect(() => {
+    if (me !== null) markBootReady();
+  }, [me]);
 
   if (me === null) return null;
   // The app renders inside a full-height column so the account strip
