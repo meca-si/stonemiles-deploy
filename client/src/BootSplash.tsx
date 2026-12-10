@@ -4,6 +4,10 @@
 // triangle in big, plain words (older-driver-first: large type, high
 // contrast, one clear message).
 //
+// Background (x, 2026-12-10): his W900 pulling a trailer on the
+// highway, day or night by the clock on the device — 6 AM to 7 PM
+// local shows the day shot, everything else the night shot.
+//
 // Behaviour:
 // - Renders at boot, over everything, while the app loads underneath.
 // - Fades on its own once AuthGate's first /auth/me check has resolved
@@ -19,6 +23,8 @@
 import { useEffect, useRef, useState } from "react";
 import { isBootReady, onBootReady } from "./bootSignal";
 import appIcon from "./assets/app-icon.webp";
+import w900Day from "./assets/w900-splash-day.webp";
+import w900Night from "./assets/w900-splash-night.webp";
 
 const MIN_MS = 1800;
 const MAX_MS = 4000;
@@ -54,6 +60,9 @@ export function BootSplash() {
 
   if (gone) return null;
 
+  const hour = new Date().getHours();
+  const bg = hour >= 6 && hour < 19 ? w900Day : w900Night;
+
   return (
     <div
       role="status"
@@ -62,8 +71,12 @@ export function BootSplash() {
         position: "fixed",
         inset: 0,
         zIndex: 10000,
-        background: "#050a1a",
+        backgroundColor: "#050a1a",
+        backgroundImage: `linear-gradient(rgba(5,10,26,0.55), rgba(5,10,26,0.15) 40%, rgba(5,10,26,0.72)), url(${bg})`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
         color: "#e8ecf4",
+        textShadow: "0 1px 8px rgba(0,0,0,0.8)",
         fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
         display: "flex",
         flexDirection: "column",
@@ -97,7 +110,7 @@ export function BootSplash() {
           <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: 1 }}>
             STONEMILES
           </div>
-          <div style={{ fontSize: 16, color: "#9fb0d0", marginTop: 4 }}>
+          <div style={{ fontSize: 16, color: "#d7e2f5", marginTop: 4 }}>
             by Stonervision
           </div>
         </div>
