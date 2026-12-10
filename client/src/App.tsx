@@ -7282,6 +7282,38 @@ export function App() {
   // The server derives the lane/status from my load row and clears
   // the snapshot when the load delivers. No rate is ever published:
   // the snapshot has no money field.
+  //
+  // HOS clocks ride the same snapshot (x 2026-12-10) so dispatch
+  // sees Drive / Shift / Break / Cycle next to the truck. A ref
+  // carries the latest clocks so the 60s throttle effect never
+  // re-fires on the 30s HOS tick; no duty data = nulls, never
+  // fake zeros.
+  const fleetHosRef = useRef<{
+    hosDriveMin: number | null;
+    hosWindowMin: number | null;
+    hosBreakMin: number | null;
+    hosCycleMin: number | null;
+    hosDutyState: "off_duty" | "sleeper" | "on_duty" | "driving" | null;
+  }>({ hosDriveMin: null, hosWindowMin: null, hosBreakMin: null, hosCycleMin: null, hosDutyState: null });
+  useEffect(() => {
+    const mins = (h: number) => Math.min(10080, Math.max(0, Math.round(h * 60)));
+    const duty =
+      currentDutyState === "off_duty" ||
+      currentDutyState === "sleeper" ||
+      currentDutyState === "on_duty" ||
+      currentDutyState === "driving"
+        ? currentDutyState
+        : null;
+    fleetHosRef.current = hos.hasData
+      ? {
+          hosDriveMin: mins(hos.driveRemainH),
+          hosWindowMin: mins(hos.windowRemainH),
+          hosBreakMin: mins(hos.breakRemainH),
+          hosCycleMin: mins(hos.cycleRemainH),
+          hosDutyState: duty,
+        }
+      : { hosDriveMin: null, hosWindowMin: null, hosBreakMin: null, hosCycleMin: null, hosDutyState: null };
+  }, [hos, currentDutyState]);
   const lastFleetPublishRef = useRef(0);
   useEffect(() => {
     if (!pos || !gpsOn) return;
@@ -7301,6 +7333,7 @@ export function App() {
         endLat: end?.lat ?? null,
         endLon: end?.lon ?? null,
         etaAt: null,
+        ...fleetHosRef.current,
       })
       .catch(() => undefined);
   }, [pos, gpsOn]);

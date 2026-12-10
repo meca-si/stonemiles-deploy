@@ -62942,7 +62942,7 @@ export const Actions = {
   // the fleet at a finished run. The snapshot carries no rate and
   // no money field — the fleet board never sees either.
   publishFleetStatus: defineAction({
-    description: "Publish my fleet-visibility snapshot (current load, lane, stops, route end, ETA) for my fleet's desk.",
+    description: "Publish my fleet-visibility snapshot (current load, lane, stops, route end, ETA, HOS clocks) for my fleet's desk.",
     request: z.object({
       loadId: z.number().int().positive().nullable(),
       stops: z.array(z.string().max(120)).max(24).default([]),
@@ -62950,6 +62950,13 @@ export const Actions = {
       endLat: z.number().min(-90).max(90).nullable().default(null),
       endLon: z.number().min(-180).max(180).nullable().default(null),
       etaAt: z.string().max(40).nullable().default(null),
+      // HOS clocks (x 2026-12-10): whole minutes remaining, null
+      // when the app has no duty data — never fake zeros.
+      hosDriveMin: z.number().int().min(0).max(10080).nullable().default(null),
+      hosWindowMin: z.number().int().min(0).max(10080).nullable().default(null),
+      hosBreakMin: z.number().int().min(0).max(10080).nullable().default(null),
+      hosCycleMin: z.number().int().min(0).max(10080).nullable().default(null),
+      hosDutyState: z.enum(["off_duty", "sleeper", "on_duty", "driving"]).nullable().default(null),
     }),
     response: z.object({ ok: z.boolean(), error: z.string().nullable(), hasActiveLoad: z.boolean() }),
     async handler(ctx, args) {
@@ -62982,6 +62989,18 @@ export const Actions = {
         endLon: load ? args.endLon : null,
         etaAt,
         publishedAt: new Date(),
+        // HOS rides the snapshot whether or not a load is running —
+        // dispatch plans the next load off these clocks. The stamp
+        // lands only when clocks actually arrived.
+        hosDriveMin: args.hosDriveMin ?? null,
+        hosWindowMin: args.hosWindowMin ?? null,
+        hosBreakMin: args.hosBreakMin ?? null,
+        hosCycleMin: args.hosCycleMin ?? null,
+        hosDutyState: args.hosDutyState ?? null,
+        hosPublishedAt:
+          args.hosDriveMin != null || args.hosWindowMin != null || args.hosBreakMin != null || args.hosCycleMin != null
+            ? new Date()
+            : null,
       };
       await db
         .insert(schema.driverFleetStatus)
@@ -63001,6 +63020,12 @@ export const Actions = {
             endLon: values.endLon,
             etaAt: values.etaAt,
             publishedAt: values.publishedAt,
+            hosDriveMin: values.hosDriveMin,
+            hosWindowMin: values.hosWindowMin,
+            hosBreakMin: values.hosBreakMin,
+            hosCycleMin: values.hosCycleMin,
+            hosDutyState: values.hosDutyState,
+            hosPublishedAt: values.hosPublishedAt,
           },
         });
       // A fresh snapshot is an autonomy trigger for the named load:
@@ -63395,6 +63420,15 @@ export const Actions = {
           lon: z.number().nullable(),
           positionAt: z.string().nullable(),
           positionFreshness: z.string().nullable(),
+          // HOS clocks off the driver's snapshot (whole minutes
+          // remaining); nulls when never published.
+          hosDriveMin: z.number().nullable(),
+          hosWindowMin: z.number().nullable(),
+          hosBreakMin: z.number().nullable(),
+          hosCycleMin: z.number().nullable(),
+          hosDutyState: z.string().nullable(),
+          hosAt: z.string().nullable(),
+          hosFreshness: z.string().nullable(),
         }),
       ),
     }),
@@ -63494,6 +63528,16 @@ export const Actions = {
           lon: gate.visible && pos ? pos.lon : null,
           positionAt: gate.visible && pos ? pos.updatedAt.toISOString() : null,
           positionFreshness: gate.visible && pos ? freshnessFor(pos.updatedAt, now).label : null,
+          // Clocks come off the snapshot even with no active load —
+          // an empty truck's hours are exactly what dispatch plans
+          // from. Freshness prints with them, same as the position.
+          hosDriveMin: snap?.hosDriveMin ?? null,
+          hosWindowMin: snap?.hosWindowMin ?? null,
+          hosBreakMin: snap?.hosBreakMin ?? null,
+          hosCycleMin: snap?.hosCycleMin ?? null,
+          hosDutyState: snap?.hosDutyState ?? null,
+          hosAt: snap?.hosPublishedAt?.toISOString() ?? null,
+          hosFreshness: snap?.hosPublishedAt ? freshnessFor(snap.hosPublishedAt, now).label : null,
         });
       }
       cards.sort((a, b) =>

@@ -2,7 +2,9 @@
 // item 4, x 2026-11-14): a fleet's owner + dispatch seats see their
 // own drivers' trucks — current load + status, the route with its
 // stops in order, the truck's last location WITH its freshness,
-// and where the route ends and when. Scoped per fleet on the
+// where the route ends and when, and the driver's HOS clocks
+// (Drive / Shift / Break / Cycle + duty status, freshness-labelled
+// the same way). Scoped per fleet on the
 // server (getFleetBoard): another fleet's drivers never appear,
 // a driver seat gets nothing, and platform staff get no fleet
 // truck locations through this tool.
@@ -28,6 +30,25 @@ type Suggestion = SuggestionsData["drivers"][number]["suggestions"][number];
 function etaLabel(iso: string | null): string | null {
   if (!iso) return null;
   return new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+function hosClockLabel(min: number): string {
+  return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+}
+
+function dutyStateLabel(state: string | null): string | null {
+  switch (state) {
+    case "driving":
+      return "Driving";
+    case "on_duty":
+      return "On duty";
+    case "sleeper":
+      return "Sleeper";
+    case "off_duty":
+      return "Off duty";
+    default:
+      return null;
+  }
 }
 
 function TruckCard({ card }: { card: FleetCard }) {
@@ -79,6 +100,14 @@ function TruckCard({ card }: { card: FleetCard }) {
           <span className="text-[var(--dim)]">📍 {card.positionLabel}</span>
         )}
       </div>
+      {card.hosDriveMin != null && card.hosWindowMin != null && card.hosBreakMin != null && card.hosCycleMin != null && (
+        <div className="mt-1 text-sm leading-relaxed">
+          🕐 HOS{dutyStateLabel(card.hosDutyState) ? ` · ${dutyStateLabel(card.hosDutyState)}` : ""} — Drive{" "}
+          {hosClockLabel(card.hosDriveMin)} · Shift {hosClockLabel(card.hosWindowMin)} · Break{" "}
+          {hosClockLabel(card.hosBreakMin)} · Cycle {hosClockLabel(card.hosCycleMin)}
+          {card.hosFreshness ? <span className="text-xs text-[var(--dim)]"> · {card.hosFreshness}</span> : null}
+        </div>
+      )}
     </li>
   );
 }

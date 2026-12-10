@@ -44,6 +44,20 @@ describe("fleet visibility — surface homes", () => {
     expect(closeoutSource).toContain("<TrackShareBlock");
     expect(appSource).toContain(".publishFleetStatus(");
   });
+
+  test("HOS clocks ride the publish pipe and print on the truck card (x 2026-12-10)", () => {
+    // The driver app publishes the clocks with the snapshot...
+    expect(appSource).toContain("hosDriveMin");
+    expect(appSource).toContain("hosWindowMin");
+    expect(appSource).toContain("hosCycleMin");
+    expect(appSource).toContain("fleetHosRef");
+    // ...and the card prints them plain, freshness included.
+    expect(fleetBoardSource).toContain("card.hosDriveMin");
+    expect(fleetBoardSource).toContain("card.hosFreshness");
+    expect(fleetBoardSource).toContain("Drive");
+    expect(fleetBoardSource).toContain("Shift");
+    expect(fleetBoardSource).toContain("Cycle");
+  });
 });
 
 describe("the rate law — outward surfaces carry no money", () => {

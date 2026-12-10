@@ -143,6 +143,10 @@
 // +4 REAL (total + the meals split: food / non-food / food tax);
 // the profile tax_lane column is plain text and rides the
 // unchanged text rule.
+// Migration 0148 (Fleet Board HOS clocks) adds no table: six
+// columns on driver_fleet_status — +1 timestamp_ms
+// (hos_published_at); the four hos_*_min clocks are plain integer
+// and hos_duty_state plain text.
 // Migration 0138 (Driver Calendar) adds +5 tables
 // (fleet_calendar_settings, off_duty_requests,
 // load_release_requests, load_reassignments,
@@ -217,7 +221,7 @@ replaceAll(
   'integer mode "timestamp_ms" -> timestamp(tz, date)',
   /integer\(("[a-z0-9_]+"), \{ mode: "timestamp_ms" \}\)/g,
   'timestamp($1, { withTimezone: true, mode: "date" })',
-  441,
+  442,
 );
 replaceAll(
   "autoincrement PK -> serial",

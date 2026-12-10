@@ -380,6 +380,63 @@ describe("getFleetBoard — per-fleet scoped live board", () => {
   });
 });
 
+// ---- (b2) HOS clocks on the board (x 2026-12-10) ------------------------------
+
+describe("fleet board HOS clocks", () => {
+  test("a publish with HOS lands on the board card with freshness", async () => {
+    const r = await Actions.publishFleetStatus.handler(driver1Ctx, {
+      loadId: loadA1,
+      stops: ["Fuel — Little Rock", "Scale — Texarkana"],
+      routeLabel: "I-30 west",
+      endLat: FORT_WORTH.lat,
+      endLon: FORT_WORTH.lon,
+      etaAt: "2026-11-15T23:00:00Z",
+      hosDriveMin: 504,
+      hosWindowMin: 602,
+      hosBreakMin: 300,
+      hosCycleMin: 3008,
+      hosDutyState: "driving",
+    } as never);
+    expect(r.ok).toBe(true);
+    const board = await Actions.getFleetBoard.handler(dispatchACtx, {} as never);
+    const d1 = board.cards.find((c) => c.username === driver1.username)!;
+    expect(d1.hosDriveMin).toBe(504);
+    expect(d1.hosWindowMin).toBe(602);
+    expect(d1.hosBreakMin).toBe(300);
+    expect(d1.hosCycleMin).toBe(3008);
+    expect(d1.hosDutyState).toBe("driving");
+    expect(d1.hosAt).toBeTruthy();
+    expect(d1.hosFreshness).toContain("updated");
+  });
+
+  test("a publish without HOS leaves the clocks null — no fake zeros", async () => {
+    await Actions.publishFleetStatus.handler(driver2Ctx, {
+      loadId: null, stops: [], routeLabel: null, endLat: null, endLon: null, etaAt: null,
+    } as never);
+    const board = await Actions.getFleetBoard.handler(ownerACtx, {} as never);
+    const d2 = board.cards.find((c) => c.username === driver2.username)!;
+    expect(d2.hosDriveMin).toBeNull();
+    expect(d2.hosWindowMin).toBeNull();
+    expect(d2.hosBreakMin).toBeNull();
+    expect(d2.hosCycleMin).toBeNull();
+    expect(d2.hosDutyState).toBeNull();
+    expect(d2.hosAt).toBeNull();
+    expect(d2.hosFreshness).toBeNull();
+    // A driver who never published at all reads null too.
+    const d3 = board.cards.find((c) => c.username === driver3.username)!;
+    expect(d3.hosDriveMin).toBeNull();
+    expect(d3.hosAt).toBeNull();
+  });
+
+  test("HOS never reaches a driver seat or another fleet", async () => {
+    const driver = await Actions.getFleetBoard.handler(driver1Ctx, {} as never);
+    expect(driver.canView).toBe(false);
+    expect(driver.cards).toEqual([]);
+    const other = await Actions.getFleetBoard.handler(ownerBCtx, {} as never);
+    expect(JSON.stringify(other)).not.toContain("3008");
+  });
+});
+
 // ---- (c) assign ranking --------------------------------------------------------
 
 describe("getAssignCandidates — deadhead ranking", () => {

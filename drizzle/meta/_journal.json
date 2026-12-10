@@ -1030,6 +1030,13 @@
       "when": 1797700000000,
       "tag": "0147_receipt_book",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "6",
+      "when": 1797800000000,
+      "tag": "0148_fleet_board_hos",
+      "breakpoints": true
     }
   ]
 }

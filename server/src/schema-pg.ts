@@ -3458,6 +3458,19 @@ export const driverFleetStatus = pgTable("driver_fleet_status", {
   endLon: doublePrecision("end_lon"),
   etaAt: timestamp("eta_at", { withTimezone: true, mode: "date" }),
   publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }).notNull(),
+  // HOS clocks (migration 0148, x 2026-12-10): the driver's own
+  // Drive / Shift(window) / Break / Cycle time remaining in whole
+  // minutes + current duty state, published with the same snapshot
+  // so dispatch sees the clocks next to the truck. Nulls = the
+  // driver's app had no duty data to publish — never fake zeros.
+  // hos_published_at stamps the clocks so a stale reading prints
+  // its age, same rule as the position.
+  hosDriveMin: integer("hos_drive_min"),
+  hosWindowMin: integer("hos_window_min"),
+  hosBreakMin: integer("hos_break_min"),
+  hosCycleMin: integer("hos_cycle_min"),
+  hosDutyState: text("hos_duty_state"), // off_duty | sleeper | on_duty | driving
+  hosPublishedAt: timestamp("hos_published_at", { withTimezone: true, mode: "date" }),
 });
 
 // Per-account security preferences: auto-lock timer (minutes of
