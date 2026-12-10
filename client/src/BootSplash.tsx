@@ -6,7 +6,9 @@
 //
 // Background (x, 2026-12-10): his W900 pulling a trailer on the
 // highway, day or night by the clock on the device — 6 AM to 7 PM
-// local shows the day shot, everything else the night shot.
+// local shows the day shot, everything else the night shot. The
+// shot slowly pushes in while loading so the truck feels like it's
+// rolling (CSS transform on the photo layer; no video weight).
 //
 // Behaviour:
 // - Renders at boot, over everything, while the app loads underneath.
@@ -72,9 +74,7 @@ export function BootSplash() {
         inset: 0,
         zIndex: 10000,
         backgroundColor: "#050a1a",
-        backgroundImage: `linear-gradient(rgba(5,10,26,0.55), rgba(5,10,26,0.15) 40%, rgba(5,10,26,0.72)), url(${bg})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
+        overflow: "hidden",
         color: "#e8ecf4",
         textShadow: "0 1px 8px rgba(0,0,0,0.8)",
         fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
@@ -88,9 +88,33 @@ export function BootSplash() {
         pointerEvents: fading ? "none" : "auto",
       }}
     >
+      <style>{`@keyframes splash-roll { from { transform: scale(1.06) translateX(1.5%); } to { transform: scale(1.16) translateX(-1.5%); } }`}</style>
+      {/* Rolling photo layer + readability gradient. */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: "-4%",
+          backgroundImage: `url(${bg})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          animation: "splash-roll 4.5s ease-out forwards",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          background:
+            "linear-gradient(rgba(5,10,26,0.55), rgba(5,10,26,0.15) 40%, rgba(5,10,26,0.72))",
+        }}
+      />
+
       {/* Badge + wordmark, upper-middle, like the Love's layout. */}
       <div
         style={{
+          position: "relative",
           flex: 1,
           display: "flex",
           flexDirection: "column",
@@ -117,7 +141,7 @@ export function BootSplash() {
       </div>
 
       {/* Safety notice, lower third. */}
-      <div style={{ textAlign: "center", maxWidth: 420 }}>
+      <div style={{ position: "relative", textAlign: "center", maxWidth: 420 }}>
         <svg
           width="52"
           height="46"
