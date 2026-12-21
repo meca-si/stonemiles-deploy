@@ -108,6 +108,7 @@ export const eiaDieselSnapshots = impl.eiaDieselSnapshots;
 export const marketPulseWeeks = impl.marketPulseWeeks;
 export const expenses = impl.expenses;
 export const receiptBook = impl.receiptBook;
+export const paidInBooks = impl.paidInBooks;
 export const settlements = impl.settlements;
 export const scaleTickets = impl.scaleTickets;
 export const personalDocs = impl.personalDocs;

@@ -43,6 +43,7 @@ export type ToolDestId =
   | "detention"
   | "facility_memory"
   | "owed_board"
+  | "paid_in"
   | "true_rate"
   | "claims_log"
   | "pay_book"
@@ -249,6 +250,12 @@ export const TOOL_GROUPS: ToolGroup[] = [
         subEn: "Delivered loads not yet paid — oldest first, total owed up top",
         subEs: "Cargas entregadas aún no pagadas — la más antigua primero, el total arriba",
         dest: "owed_board",
+      },
+      {
+        id: "paid-in", icon: "🎯", en: "Paid In payoff meters", es: "Medidores de pago",
+        subEn: "Escrow, registration, truck & trailer payments — paid, left, payoff date",
+        subEs: "Depósito, registro, pagos del camión y remolque — pagado, restante, fecha final",
+        dest: "paid_in",
       },
       {
         id: "true-rate", icon: "🧮", en: "True rate", es: "Tarifa real",

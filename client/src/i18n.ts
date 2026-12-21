@@ -151,6 +151,7 @@ export const PAIRS: Record<string, PairEntry> = {
   "Detention pay": { pt: "Pagamento por detenção", ru: "Оплата простоя", uk: "Оплата простою" },
   "Facility memory": { pt: "Memória de instalações", ru: "Память объектов", uk: "Пам'ять об'єктів" },
   "Who owes me": { pt: "Quem me deve", ru: "Кто мне должен", uk: "Хто мені винен" },
+  "Paid In payoff meters": { pt: "Medidores de quitação Paid In", ru: "Счётчики погашения Paid In", uk: "Лічильники погашення Paid In" },
   "True rate": { pt: "Taxa real", ru: "Реальная ставка", uk: "Реальна ставка" },
   "TONU & layover logger": { pt: "Registro de TONU e layover", ru: "Журнал TONU и layover", uk: "Журнал TONU і layover" },
   "Wallet & points": { pt: "Carteira e pontos", ru: "Кошелёк и баллы", uk: "Гаманець і бали" },

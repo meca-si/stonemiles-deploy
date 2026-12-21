@@ -189,7 +189,7 @@ import { TOOL_GROUPS, type ToolItem } from "./toolDirectory";
 import { WORKSPACES } from "./workspaces";
 import { onAnchorReveal, revealAnchor } from "./anchorReveal";
 import { asLang, destForLocalizedQuery, destLabel, localeFor, pairText, t as tt, type Lang } from "./i18n";
-import { BusinessProfilePanel, MONEY_HUB_ANCHOR_SECTION, MoneyFlowHub, MoneyOverviewPanel, PayRpmCard, RateWatchCard, ReceiptBookPanel, SettlementCheckPanel, type MoneyHubSection } from "./MoneyFlow";
+import { BusinessProfilePanel, MONEY_HUB_ANCHOR_SECTION, MoneyFlowHub, MoneyOverviewPanel, PaidInPanel, PayRpmCard, RateWatchCard, ReceiptBookPanel, SettlementCheckPanel, type MoneyHubSection } from "./MoneyFlow";
 import {
   OFFLINE_BADGE,
   OFFLINE_CAPTURED_LINE,
@@ -937,6 +937,7 @@ type MecaDestId =
   | "owner_desk"
   | "doc_expiry"
   | "owed_board"
+  | "paid_in"
   | "true_rate"
   | "claims_log"
   | "ifta"
@@ -1032,6 +1033,7 @@ const MECA_DEST_INFO: Record<MecaDestId, { label: string; blurb: string }> = {
   owner_desk: { label: "Owner Desk", blurb: "The Owner Desk is the fleet owner's command screen — review queue, company pipeline, roster, plan, totals — the mobile home of the Owner Console, which keeps the deep work. It is one section of the Desk now: ask Meca about 'the Desk' for the full rules, stated once there." },
   sign_out: { label: "Sign out", blurb: "Sign out lives in Settings → Security & privacy — the 'Account session — this device' card right under the App lock PIN — and in Chat → My company → My social profile. It ends THIS device's session and returns you to the sign-in screen; a signed-out device shows no account data, and your other devices stay signed in. Signing back in always takes a real credential: your app PIN if you've set one, Face ID / fingerprint if it's enrolled on the device, or the full account sign-in — email + password, Google, or a passkey. There is no one-tap way back in, and the full sign-in screen is also where you switch to a different account. For every device at once, the Security Center (same Settings section) carries Sign Out Everywhere." },
   doc_expiry: { label: "Money → Document expiry wallet", blurb: "The Document Expiry Wallet is on the Money tab → Records — it tracks the dates that can park the truck from the expiry dates YOU entered. Your three credentials — CDL, medical card, and TWIC (the TWIC date lives on your social profile) — get credential alerts at 60, 30, and 7 days out plus an expired state, shown at the top of the Driver tab and in the wallet; each alert can be dismissed for that round only (the next mark reminds you again, and a renewed card restarts the watch). The wallet's other dates (vehicle registration, insurance, the annual DOT inspection) alert at 30, 14, and 7 days out. The document files themselves live in the Document Vault right below it. Alerts are in-app only — the app sends no push notifications." },
+  paid_in: { label: "Money → Paid In", blurb: "Paid In lives on the Money tab Overview — payoff meters for every payment with a payoff day: escrow/maintenance fund, registration, truck and trailer payments, insurance down-payment installments, ELD/equipment, permits/IRP, loans, or a custom account. Each meter shows how much you have paid in, how much is left, the percent, and an estimated payoff date at your current payment. Tap a meter to see its dated payment lines and add the next one from your statement. Rental or ongoing charges with no payoff total read paid-to-date only, with no finish line. It is open to owner-operators and company lease drivers alike, on every plan — your own lines are the source, and nothing there moves money." },
   owed_board: { label: "Money → Who owes me", blurb: "The 'Who owes me' board is on the Money tab — every delivered (POD-sealed) load whose pay hasn't been recorded yet, oldest first, with days outstanding and aging: freight plus any sealed claim events (TONU / layover / driver assist), minus the payments you've recorded against it. Recording a payment is a record only — the board tracks what's owed; it sends no invoices and moves no money. A load leaves the board when its recorded payments cover what's owed." },
   true_rate: { label: "Money → True rate", blurb: "The True Rate panel is on the Money tab — for every load with pay and miles on file it divides TOTAL pay by ALL miles (loaded + deadhead, the empty run to the pickup included), and shows a net-after-fuel figure: from fuel logged against that load where it exists, otherwise an estimate from your logged fuel purchases' average price and your truck's MPG, labelled an estimate plainly. With no logged fuel price anywhere, no net figure is shown — a fuel cost is never fabricated. If you've saved YOUR factoring % and/or dispatcher % (Settings → My pay — your own costs, never platform fees), each load also shows those two deductions and a net-after-fees rate figured from them. Deadhead miles are recorded per load right in the panel (or scored before booking in the Worth-It Advisor)." },
   claims_log: { label: "Money → TONU + layover logger", blurb: "The TONU + Layover Logger is on the Money tab — one-tap claim events (TONU — truck ordered, not used; layover; driver assist) with the amount YOU enter, timestamped and sealed into the load's record, riding its exports and counting on the Who-owes-me board until the load is paid. It sits BESIDE Detention Pay, which keeps its own arrival/departure tracker on each load — the two never double up." },
@@ -11060,6 +11062,7 @@ export function App() {
     if (/trailer (tool|profile|type|package)|reefer|cold[- ]?chain|temp(erature)? check|setpoint|securement|tiedowns?|tie[- ]?downs?|chains? (do i need|needed|required)|bridge formula|axle (weight|spacing|calculator)|loaded height|dock (door|helper)|lumper|pre[- ]?trip (inspection|checklist)|inspection checklist|blow[- ]?over|wind advisory|what trailer|my trailer type/.test(q)) return "trailer_tools";
     // Money & Flow batch: the new tools resolve BEFORE the generic
     // documents / trips / pay rules below could swallow them.
+    if (/paid in|payoff (meter|date|balance)|how much (have i|did i) paid (in|into|on)|escrow (balance|paid|left|meter)|maintenance fund (balance|paid|left)|registration (paid|left|balance)|truck payment (paid|left|balance)|trailer payment (paid|left|balance)|when.*(paid off|payoff)/.test(q)) return "paid_in";
     if (/who owes me|owed board|owes me money|unpaid loads?|loads? (not|haven'?t) paid|outstanding (pay|invoices?|loads?)|what.*(i'?m|am i) owed|money.*owed|owed.*money|receivables?/.test(q)) return "owed_board";
     if (/(cdl|med(ical)? card|registration|insurance|dot inspection|annual inspection|document).*expir|expir.*(cdl|med(ical)? card|registration|insurance|document|license|licence)|when.*(expire|due).*?(cdl|med|registration|insurance|inspection)|expiry wallet|document (expiry|wallet|expir)/.test(q)) return "doc_expiry";
     if (/\btonu\b|truck ordered|layover|driver assist|claim event/.test(q)) return "claims_log";
@@ -11430,6 +11433,7 @@ export function App() {
       case "atlas": exitConsole(); setAtlasJumpCode(nav?.atlasState ?? null); setAtlasNonce((n) => n + 1); setShowAtlas(true); break;
       case "trailer_tools": exitConsole(); setTab("loads"); setTrailerToolsNonce((n) => n + 1); break;
       case "doc_expiry": exitConsole(); setTab("money"); scrollToAnchor("doc-expiry", 700); break;
+      case "paid_in": exitConsole(); setTab("money"); setMoneyView("overview"); scrollToAnchor("paid-in", 700); break;
       case "owed_board": exitConsole(); setTab("money"); scrollToAnchor("owed-board", 700); break;
       case "true_rate": exitConsole(); setTab("money"); scrollToAnchor("true-rate", 700); break;
       case "claims_log": exitConsole(); setTab("money"); scrollToAnchor("claims-log", 700); break;
@@ -11482,7 +11486,7 @@ export function App() {
       const whereHow = /where|how do i|how can i|how do you|take me|go to/.test(q);
       const showCheck =
         /show|open|check/.test(q) &&
-        ["hours", "trips", "fleet_board", "open_board", "broker_inbox", "shipper_portal", "broker_portal", "team_portal", "app_performance", "language", "console_dashboard", "console_fleetmap", "console_drivers", "documents", "wallet", "pay_book", "pay_book_ytd", "quarterly_tax", "milestones_board", "company", "chat", "loads", "loads_tracker", "detention", "explore", "go", "road_learning", "si_layer", "live_updates", "route_weather", "sign_check", "satellite_view", "weigh_station_status", "dispatch_desk", "my_desk", "broker_desk", "owner_desk", "sign_out", "atlas", "trailer_tools", "doc_expiry", "owed_board", "true_rate", "claims_log", "ifta", "maintenance", "maintenance_log", "points_lanes", "breakdown_log", "facility_memory", "scale_tickets", "scale_finder", "tax_records", "tax_worksheet", "night_parking"].includes(navDestEarly);
+        ["hours", "trips", "fleet_board", "open_board", "broker_inbox", "shipper_portal", "broker_portal", "team_portal", "app_performance", "language", "console_dashboard", "console_fleetmap", "console_drivers", "documents", "wallet", "pay_book", "pay_book_ytd", "quarterly_tax", "milestones_board", "company", "chat", "loads", "loads_tracker", "detention", "explore", "go", "road_learning", "si_layer", "live_updates", "route_weather", "sign_check", "satellite_view", "weigh_station_status", "dispatch_desk", "my_desk", "broker_desk", "owner_desk", "sign_out", "atlas", "trailer_tools", "doc_expiry", "owed_board", "paid_in", "true_rate", "claims_log", "ifta", "maintenance", "maintenance_log", "points_lanes", "breakdown_log", "facility_memory", "scale_tickets", "scale_finder", "tax_records", "tax_worksheet", "night_parking"].includes(navDestEarly);
       if (whereHow || showCheck || (lang !== "en" && destForLocalizedQuery(lang, qRaw) === navDestEarly)) {
         const nav = buildMecaNav(navDestEarly, q);
         const info = MECA_DEST_INFO[navDestEarly];
@@ -18142,6 +18146,11 @@ export function App() {
                 keep-vs-taken-out, deduction categories, real $/mile,
                 weekly trend, from the driver's own records. */}
             <MoneyOverviewPanel />
+            {/* Paid In payoff meters (2026-12-21): every payment
+                with a payoff day, owner-op + company lease alike. */}
+            <div id="paid-in" className="scroll-mt-4">
+              <PaidInPanel setBanner={setBanner} lang={lang} />
+            </div>
             {/* Settlement Checker — one tap */}
             <button
               type="button"

@@ -1619,6 +1619,9 @@ export async function handleTesterFlip(req: Request): Promise<Response> {
 // stays pending when issuance refuses.
 
 export const BETA_ROLES = [
+  "company",
+  "company_lease",
+  "owner_operator",
   "driver",
   "fleet_owner",
   "dispatcher",

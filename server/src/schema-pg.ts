@@ -102,6 +102,12 @@ export const profile = pgTable("profile", {
   // this field is that tell, and a 1099 pay entry in the Pay Book
   // counts as the same declaration made in dollars.
   taxLane: text("tax_lane"),
+  // Driver kind (migration 0149): company | company_lease |
+  // owner_operator — chosen at signup / asked once; drives Paid In
+  // meter defaults (paidIn.ts). paidInOptIn is the explicit toggle;
+  // null = follow the kind default.
+  driverKind: text("driver_kind"),
+  paidInOptIn: boolean("paid_in_opt_in"),
   // HOS cycle type (migration 0139, audit A3 — 49 CFR 395.3(b)):
   // the cycle limit follows the CARRIER's operating schedule —
   // "60/7" (60 hours in 7 days, carriers not operating every day)
@@ -2831,6 +2837,16 @@ export const receiptBook = pgTable("receipt_book", {
   photoMime: text("photo_mime"),
   photoSha256: text("photo_sha256"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+// Paid In meters (migration 0042): PG twin — see schema-sqlite.ts.
+export const paidInBooks = pgTable("paid_in_books", {
+  profileId: integer("profile_id"),
+  id: serial("id").primaryKey(),
+  data: text("data").notNull().default("{\"accounts\":[]}"),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
     .notNull()
     .$defaultFn(() => new Date()),
 });

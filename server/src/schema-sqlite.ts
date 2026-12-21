@@ -86,6 +86,12 @@ export const profile = sqliteTable("profile", {
   // this field is that tell, and a 1099 pay entry in the Pay Book
   // counts as the same declaration made in dollars.
   taxLane: text("tax_lane"),
+  // Driver kind (migration 0149): company | company_lease |
+  // owner_operator — chosen at signup / asked once; drives Paid In
+  // meter defaults (paidIn.ts). paidInOptIn is the explicit toggle;
+  // null = follow the kind default.
+  driverKind: text("driver_kind"),
+  paidInOptIn: integer("paid_in_opt_in", { mode: "boolean" }),
   // HOS cycle type (migration 0139, audit A3 — 49 CFR 395.3(b)):
   // the cycle limit follows the CARRIER's operating schedule —
   // "60/7" (60 hours in 7 days, carriers not operating every day)
@@ -2815,6 +2821,20 @@ export const receiptBook = sqliteTable("receipt_book", {
   photoMime: text("photo_mime"),
   photoSha256: text("photo_sha256"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+// Paid In meters (migration 0149): the driver's payoff accounts —
+// escrow/maintenance, registration, truck/trailer payments, loans,
+// any payment with a payoff day — as ONE JSON book per driver
+// (accounts + dated lines; math in paidIn.ts). Owner-operators AND
+// company lease drivers both get it; no role gate.
+export const paidInBooks = sqliteTable("paid_in_books", {
+  profileId: integer("profile_id"),
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  data: text("data").notNull().default("{\"accounts\":[]}"),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date()),
 });

@@ -3209,6 +3209,299 @@ const RECEIPT_CATS = [
 ] as const;
 type ReceiptCat = (typeof RECEIPT_CATS)[number]["id"];
 
+// ---- Paid In meters (x's build, 2026-12-21) -------------------------------
+// "A meter or something to show how much you paid in individual
+// account like escrow and registration and truck payment trailer
+// payments" — widened same day to ALL payments with a payoff day,
+// for owner-operators AND company lease drivers (no role gate).
+// Big bars, plain words, one tap opens the dated lines. Lines are
+// entered by hand from statements; the server recomputes every
+// meter on save (paidIn.ts).
+
+type PaidInAccountView = Awaited<ReturnType<typeof api.getPaidIn>>["accounts"][number];
+
+function paidInDateLabel(iso: string): string {
+  const d = new Date(`${iso}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+}
+
+export function PaidInPanel({ setBanner }: { setBanner: Banner; lang?: Lang }) {
+  const queryClient = useQueryClient();
+  const q = useQuery({ queryKey: ["paid-in"], queryFn: () => api.getPaidIn({}) });
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [newPreset, setNewPreset] = useState("custom");
+  const [lineDate, setLineDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [lineAmount, setLineAmount] = useState("");
+  const [lineNote, setLineNote] = useState("");
+
+  const accounts = q.data?.accounts ?? [];
+  const presets = q.data?.presets ?? [];
+  const driverKind = q.data?.driverKind ?? null;
+  const metersOn = q.data?.metersOn ?? false;
+
+  async function setKind(kind: "company" | "company_lease" | "owner_operator" | null, optIn: boolean | null, msg: string) {
+    setBusy(true);
+    try {
+      await api.setPaidInKind({ kind, optIn });
+      await queryClient.invalidateQueries({ queryKey: ["paid-in"] });
+      setBanner(msg);
+    } catch {
+      setBanner("Couldn't save that just now — try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save(next: PaidInAccountView[], doneMsg: string) {
+    setBusy(true);
+    try {
+      const r = await api.savePaidIn({
+        accounts: next.map((a) => ({
+          id: a.id, preset: a.preset, name: a.name, goal: a.goal, rate: a.rate,
+          frequency: a.frequency, startDate: a.startDate, lines: a.lines,
+        })),
+      });
+      queryClient.setQueryData(["paid-in"], (old: typeof q.data) =>
+        old ? { ...old, accounts: r.accounts } : old,
+      );
+      setBanner(doneMsg);
+    } catch {
+      setBanner("Couldn't save Paid In just now — try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const patchAccount = (id: string, patch: Partial<PaidInAccountView>, msg: string) =>
+    save(accounts.map((a) => (a.id === id ? { ...a, ...patch } : a)), msg);
+
+  return (
+    <Section title="🎯 Paid In — payoff meters" ariaLabel="Paid In payoff meters" defaultOpen>
+      <p className="text-sm leading-relaxed text-[var(--dim)]">
+        Every payment with a payoff day, one meter each — escrow, registration, truck, trailer, loans.
+        Tap a meter to see the dated lines and add the next payment. For owner-operators and company lease drivers alike.
+      </p>
+      {q.isLoading && <p className="mt-2 text-sm text-[var(--dim)]">Reading your Paid In meters…</p>}
+      {q.isError && <p className="mt-2 text-sm text-[var(--dim)]">Couldn't read Paid In just now — try again in a moment.</p>}
+      {q.data && !driverKind && (
+        <div className="mt-3 space-y-2">
+          <p className="font-condensed text-lg font-bold">First — which one are you?</p>
+          {(q.data.kinds ?? []).map((k) => (
+            <button key={k.key} type="button" disabled={busy}
+              className="btn-press block min-h-[64px] w-full rounded-2xl border border-[var(--border)] bg-[var(--surface2)] px-4 py-3 text-left disabled:opacity-50"
+              aria-label={`I am a ${k.label}`}
+              onClick={() => setKind(k.key as "company" | "company_lease" | "owner_operator", null,
+                k.key === "company_lease" ? "Company lease purchase — your Paid In meters are on." : `${k.label} saved — turn Paid In on any time below.`)}>
+              <span className="block font-condensed text-xl font-bold">{k.label}</span>
+              <span className="block text-sm text-[var(--dim)]">{k.detail}</span>
+            </button>
+          ))}
+          <p className="text-xs text-[var(--dim)]">One tap, asked once. You can change it later right here. Nothing else in the app waits on this.</p>
+        </div>
+      )}
+      {q.data && driverKind && !metersOn && (
+        <div className="mt-3">
+          <p className="text-sm leading-relaxed text-[var(--dim)]">
+            Paid In is off for now. Turn it on if you have equipment or paperwork payments to track —
+            monthly registration, insurance, equipment, permits, a loan.
+          </p>
+          <button type="button" disabled={busy}
+            className="btn-neon btn-press mt-2 min-h-[56px] w-full rounded-2xl px-4 py-3 font-condensed text-lg font-bold disabled:opacity-50"
+            onClick={() => setKind(null, true, "Paid In is on — your meters are below.")}>
+            🎯 I have payments to track — turn on Paid In
+          </button>
+        </div>
+      )}
+      {driverKind && metersOn && (<>
+      <div className="mt-3 space-y-3">
+        {accounts.map((a) => {
+          const open = openId === a.id;
+          const icon = presets.find((p) => p.key === a.preset)?.icon ?? "🎯";
+          return (
+            <div key={a.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface2)] p-3">
+              <button
+                type="button"
+                className="btn-press block min-h-[64px] w-full text-left"
+                aria-expanded={open}
+                aria-label={`${open ? "Close" : "Open"} ${a.name} meter`}
+                onClick={() => setOpenId(open ? null : a.id)}
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="font-condensed text-xl font-bold">{icon} {a.name}</span>
+                  <span className="font-condensed text-xl font-bold tnum">
+                    {money(a.paid)}{a.goal != null ? <span className="text-sm text-[var(--dim)]"> of {money(a.goal)}</span> : null}
+                  </span>
+                </span>
+                {a.goal != null ? (
+                  <>
+                    <span className="mt-2 block h-4 w-full overflow-hidden rounded-full border border-[var(--border)] bg-[var(--surface)]" role="img" aria-label={`${a.name}: ${a.percent ?? 0}% paid, ${money(a.left ?? 0)} left`}>
+                      <span className="block h-full rounded-full" style={{ width: `${Math.min(100, a.percent ?? 0)}%`, background: "var(--ok)" }} />
+                    </span>
+                    <span className="mt-1.5 flex flex-wrap justify-between gap-2 text-sm font-semibold">
+                      <span>{a.percent ?? 0}% paid</span>
+                      <span>{a.paidOff ? "✅ Paid off" : `${money(a.left ?? 0)} left`}</span>
+                    </span>
+                  </>
+                ) : (
+                  <span className="mt-1 block text-sm font-semibold text-[var(--dim)]">Paid so far — no payoff total, no finish line</span>
+                )}
+                <span className="mt-1 block text-sm text-[var(--dim)]">
+                  {a.rate != null ? `${money(a.rate)} / ${a.frequency === "monthly" ? "month" : "week"}` : "Payment varies"}
+                  {a.payoffDate ? ` · payoff about ${paidInDateLabel(a.payoffDate)} (${a.paymentsLeft} payments left)` : ""}
+                  {a.goal != null && !a.paidOff && a.rate == null ? " · set a payment amount to see a payoff date" : ""}
+                  {" · "}{open ? "tap to close" : "tap for lines"}
+                </span>
+              </button>
+
+              {open && (
+                <div className="mt-3 space-y-3 border-t border-[var(--border)] pt-3">
+                  {a.lines.length === 0 && <p className="text-sm text-[var(--dim)]">No payments logged yet — add the first one below.</p>}
+                  {a.lines.map((l) => (
+                    <div key={l.id} className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-semibold">{paidInDateLabel(l.date)}</span>
+                      <span className="tnum font-bold">{money(l.amount)}</span>
+                      {l.note && <span className="text-[var(--dim)]">{l.note}</span>}
+                      <button
+                        type="button"
+                        className={smallBtn + " ml-auto min-h-[44px]"}
+                        disabled={busy}
+                        aria-label={`Remove ${money(l.amount)} line from ${a.name}`}
+                        onClick={() => patchAccount(a.id, { lines: a.lines.filter((x) => x.id !== l.id) }, "Line removed — meter updated.")}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block">
+                      <span className={labelCls}>Payment date</span>
+                      <input type="date" className={inputCls + " min-h-[48px]"} value={lineDate} onChange={(e) => setLineDate(e.target.value)} />
+                    </label>
+                    <label className="block">
+                      <span className={labelCls}>Amount $</span>
+                      <input inputMode="decimal" className={inputCls + " min-h-[48px]"} value={lineAmount} onChange={(e) => setLineAmount(e.target.value)} placeholder="400" />
+                    </label>
+                  </div>
+                  <label className="block">
+                    <span className={labelCls}>Note (optional)</span>
+                    <input className={inputCls + " min-h-[48px]"} value={lineNote} onChange={(e) => setLineNote(e.target.value)} placeholder="Week 4 statement" />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn-neon btn-press min-h-[52px] w-full rounded-2xl px-4 py-3 font-condensed text-lg font-bold disabled:opacity-50"
+                    disabled={busy || !(Number(lineAmount) > 0) || !lineDate}
+                    onClick={() => {
+                      const amount = Number(lineAmount);
+                      setLineAmount(""); setLineNote("");
+                      patchAccount(a.id, {
+                        lines: [...a.lines, { id: `line-${Date.now().toString(36)}`, date: lineDate, amount, note: lineNote.trim() }],
+                      }, `Added ${money(amount)} to ${a.name}.`);
+                    }}
+                  >
+                    ➕ Add payment to {a.name}
+                  </button>
+
+                  <details>
+                    <summary className="min-h-[44px] cursor-pointer py-2 font-bold">Account settings — name, payoff total, payment</summary>
+                    <div className="mt-2 space-y-2">
+                      <label className="block">
+                        <span className={labelCls}>Name</span>
+                        <input className={inputCls + " min-h-[48px]"} defaultValue={a.name} key={`name-${a.id}-${a.name}`}
+                          onBlur={(e) => { if (e.target.value.trim() && e.target.value.trim() !== a.name) patchAccount(a.id, { name: e.target.value.trim() }, "Account renamed."); }} />
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="block">
+                          <span className={labelCls}>Payoff total $ (blank = none)</span>
+                          <input inputMode="decimal" className={inputCls + " min-h-[48px]"} defaultValue={a.goal ?? ""} key={`goal-${a.id}-${a.goal ?? ""}`}
+                            onBlur={(e) => { const v = Number(e.target.value); patchAccount(a.id, { goal: v > 0 ? v : null }, "Payoff total saved."); }} />
+                        </label>
+                        <label className="block">
+                          <span className={labelCls}>Payment $ (blank = varies)</span>
+                          <input inputMode="decimal" className={inputCls + " min-h-[48px]"} defaultValue={a.rate ?? ""} key={`rate-${a.id}-${a.rate ?? ""}`}
+                            onBlur={(e) => { const v = Number(e.target.value); patchAccount(a.id, { rate: v > 0 ? v : null }, "Payment amount saved."); }} />
+                        </label>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="block">
+                          <span className={labelCls}>How often</span>
+                          <select className={inputCls + " min-h-[48px]"} value={a.frequency}
+                            onChange={(e) => patchAccount(a.id, { frequency: e.target.value as "weekly" | "monthly" }, "Payment schedule saved.")}>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                          </select>
+                        </label>
+                        <label className="block">
+                          <span className={labelCls}>Start date</span>
+                          <input type="date" className={inputCls + " min-h-[48px]"} defaultValue={a.startDate ?? ""} key={`start-${a.id}-${a.startDate ?? ""}`}
+                            onBlur={(e) => patchAccount(a.id, { startDate: e.target.value || null }, "Start date saved.")} />
+                        </label>
+                      </div>
+                      <button
+                        type="button"
+                        className={smallBtn + " min-h-[48px] w-full"}
+                        disabled={busy}
+                        onClick={() => { setOpenId(null); save(accounts.filter((x) => x.id !== a.id), `${a.name} removed from Paid In.`); }}
+                      >
+                        Remove this account
+                      </button>
+                    </div>
+                  </details>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-end gap-2">
+        <label className="min-w-[200px] flex-1">
+          <span className={labelCls}>Add another payoff account</span>
+          <select className={inputCls + " min-h-[52px]"} value={newPreset} onChange={(e) => setNewPreset(e.target.value)} aria-label="New Paid In account type">
+            {presets.map((p) => <option key={p.key} value={p.key}>{p.icon} {p.label}</option>)}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="btn-neon btn-press min-h-[52px] rounded-2xl px-5 py-3 font-condensed text-lg font-bold disabled:opacity-50"
+          disabled={busy}
+          onClick={() => {
+            const preset = presets.find((p) => p.key === newPreset);
+            const id = `acct-${Date.now().toString(36)}`;
+            setOpenId(id);
+            save([...accounts, {
+              id, preset: newPreset, name: preset?.label.replace(" (no payoff)", "") ?? "Custom account",
+              goal: null, rate: null, frequency: (preset?.frequency === "monthly" ? "monthly" : "weekly") as "weekly" | "monthly", startDate: null, lines: [],
+              paid: 0, left: null, percent: null, payoffDate: null, paymentsLeft: null, paidOff: false,
+            }], "Account added — set its payoff total and add payments.");
+          }}
+        >
+          ➕ Add account
+        </button>
+      </div>
+      <details className="mt-4">
+        <summary className="min-h-[44px] cursor-pointer py-2 font-bold">Paid In settings — driver kind & on/off</summary>
+        <div className="mt-2 space-y-2">
+          <label className="block">
+            <span className={labelCls}>I am a…</span>
+            <select className={inputCls + " min-h-[52px]"} value={driverKind ?? ""} aria-label="Driver kind"
+              onChange={(e) => setKind(e.target.value as "company" | "company_lease" | "owner_operator", null, "Driver kind saved.")}>
+              {(q.data?.kinds ?? []).map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
+            </select>
+          </label>
+          <button type="button" disabled={busy} className={smallBtn + " min-h-[52px] w-full"}
+            onClick={() => setKind(null, false, "Paid In turned off — your meters and lines stay saved.")}>
+            Turn Paid In off (meters stay saved)
+          </button>
+        </div>
+      </details>
+      </>)}
+      {q.data && <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">{q.data.note}</p>}
+    </Section>
+  );
+}
+
 export function ReceiptBookPanel({ setBanner }: { setBanner: Banner; lang?: Lang }) {
   const queryClient = useQueryClient();
   const [year, setYear] = useState(() => new Date().getFullYear());

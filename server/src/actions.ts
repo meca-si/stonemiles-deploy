@@ -29,6 +29,17 @@ import {
   type ReceiptBookAccess,
 } from "./receiptBook";
 import { computeMoneyOverview } from "./moneyOverview";
+import {
+  DRIVER_KINDS,
+  PAID_IN_PRESETS,
+  defaultPaidInBook,
+  normalizeDriverKind,
+  paidInMetersOn,
+  sanitizePaidInBook,
+  seedPaidInBookForTruckUnit,
+  summarizePaidInBook,
+  type PaidInBook,
+} from "./paidIn";
 import { parseRateConText } from "./rateConText";
 import { computePayRpm } from "./payRpm";
 import { computeRateIndex, NATIONAL_RPM_BENCHMARKS, RATE_WATCH_BENCHMARKS } from "./rateWatch";
@@ -49918,6 +49929,162 @@ export const Actions = {
         count: summary.yearTotals.count,
         deductibleTotal: summary.yearTotals.deductible,
       };
+    },
+  }),
+
+
+  // ---- Paid In meters (x's build, 2026-12-21) -----------------------
+  // Payoff meters for ANY payment with a payoff day — escrow/
+  // maintenance, registration, truck/trailer payments, loans, custom.
+  // Owner-operators AND company lease drivers: deliberately NO role,
+  // tier, or tax-lane gate. One JSON book per driver (host-scoped by
+  // profile_id); dated lines entered by hand are the source — nothing
+  // auto-reads a settlement statement into the meters. First open
+  // seeds x's own starting lines for his truck only (paidIn.ts);
+  // every other driver starts with empty starter accounts.
+
+  getPaidIn: defineAction({
+    description: "The caller's Paid In payoff meters: every account with paid/left/percent/estimated payoff date and its dated payment lines.",
+    request: z.object({}),
+    response: z.object({
+      accounts: z.array(z.object({
+        id: z.string(),
+        preset: z.string(),
+        name: z.string(),
+        goal: z.number().nullable(),
+        rate: z.number().nullable(),
+        frequency: z.enum(["weekly", "monthly"]),
+        startDate: z.string().nullable(),
+        lines: z.array(z.object({ id: z.string(), date: z.string(), amount: z.number(), note: z.string() })),
+        paid: z.number(),
+        left: z.number().nullable(),
+        percent: z.number().nullable(),
+        payoffDate: z.string().nullable(),
+        paymentsLeft: z.number().nullable(),
+        paidOff: z.boolean(),
+      })),
+      presets: z.array(z.object({ key: z.string(), label: z.string(), icon: z.string(), frequency: z.string() })),
+      driverKind: z.string().nullable(),
+      metersOn: z.boolean(),
+      kinds: z.array(z.object({ key: z.string(), label: z.string(), detail: z.string() })),
+      note: z.string(),
+    }),
+    async handler(ctx) {
+      const db = ctx.db<typeof schema>();
+      const rows = await db.select().from(schema.paidInBooks).limit(1);
+      let book: PaidInBook;
+      if (rows[0]) {
+        try { book = sanitizePaidInBook(JSON.parse(rows[0].data)); }
+        catch { book = defaultPaidInBook(); }
+      } else {
+        const prof = await db
+          .select({ truckUnitNumber: schema.profile.truckUnitNumber })
+          .from(schema.profile)
+          .where(eq(schema.profile.id, myProfileId(ctx)))
+          .limit(1);
+        book = seedPaidInBookForTruckUnit(prof[0]?.truckUnitNumber) ?? defaultPaidInBook();
+        await db.insert(schema.paidInBooks).values({ data: JSON.stringify(book), updatedAt: new Date() });
+      }
+      const profKind = await db
+        .select({ driverKind: schema.profile.driverKind, paidInOptIn: schema.profile.paidInOptIn })
+        .from(schema.profile)
+        .where(eq(schema.profile.id, myProfileId(ctx)))
+        .limit(1);
+      const driverKind = normalizeDriverKind(profKind[0]?.driverKind);
+      return {
+        accounts: summarizePaidInBook(book).map(({ account, summary }) => ({ ...account, ...summary })),
+        presets: PAID_IN_PRESETS.map((p) => ({ key: p.key, label: p.label, icon: p.icon, frequency: p.frequency })),
+        driverKind,
+        metersOn: paidInMetersOn(driverKind, profKind[0]?.paidInOptIn ?? null),
+        kinds: DRIVER_KINDS.map((k) => ({ key: k.key, label: k.label, detail: k.detail })),
+        note: "Your own dated lines are the source — add each statement line as it lands and the meters move. Nothing here moves money.",
+      };
+    },
+  }),
+
+  savePaidIn: defineAction({
+    description: "Save the caller's whole Paid In book (accounts + dated lines). Server validates and recomputes every meter.",
+    request: z.object({
+      accounts: z.array(z.object({
+        id: z.string().max(64),
+        preset: z.string().max(32),
+        name: z.string().max(80),
+        goal: z.number().positive().max(10_000_000).nullable(),
+        rate: z.number().positive().max(10_000_000).nullable(),
+        frequency: z.enum(["weekly", "monthly"]),
+        startDate: z.string().max(10).nullable(),
+        lines: z.array(z.object({
+          id: z.string().max(64),
+          date: z.string().max(10),
+          amount: z.number().positive().max(10_000_000),
+          note: z.string().max(160),
+        })).max(600),
+      })).max(40),
+    }),
+    response: z.object({
+      accounts: z.array(z.object({
+        id: z.string(),
+        preset: z.string(),
+        name: z.string(),
+        goal: z.number().nullable(),
+        rate: z.number().nullable(),
+        frequency: z.enum(["weekly", "monthly"]),
+        startDate: z.string().nullable(),
+        lines: z.array(z.object({ id: z.string(), date: z.string(), amount: z.number(), note: z.string() })),
+        paid: z.number(),
+        left: z.number().nullable(),
+        percent: z.number().nullable(),
+        payoffDate: z.string().nullable(),
+        paymentsLeft: z.number().nullable(),
+        paidOff: z.boolean(),
+      })),
+    }),
+    async handler(ctx, args) {
+      const db = ctx.db<typeof schema>();
+      const book = sanitizePaidInBook({ accounts: args.accounts });
+      const rows = await db.select().from(schema.paidInBooks).limit(1);
+      if (rows[0]) {
+        await db.update(schema.paidInBooks)
+          .set({ data: JSON.stringify(book), updatedAt: new Date() })
+          .where(eq(schema.paidInBooks.id, rows[0].id));
+      } else {
+        await db.insert(schema.paidInBooks).values({ data: JSON.stringify(book), updatedAt: new Date() });
+      }
+      ctx.invalidateQueries();
+      return {
+        accounts: summarizePaidInBook(book).map(({ account, summary }) => ({ ...account, ...summary })),
+      };
+    },
+  }),
+
+
+  setPaidInKind: defineAction({
+    description: "The driver declares their kind (company / company lease purchase / owner operator) and/or flips the Paid In opt-in toggle. Lease purchase defaults meters on; owner operator and company driver opt in.",
+    request: z.object({
+      kind: z.enum(["company", "company_lease", "owner_operator"]).nullable(),
+      optIn: z.boolean().nullable(),
+    }),
+    response: z.object({ driverKind: z.string().nullable(), metersOn: z.boolean() }),
+    async handler(ctx, args) {
+      const db = ctx.db<typeof schema>();
+      const pid = myProfileId(ctx);
+      const existing = await db.select({ id: schema.profile.id, driverKind: schema.profile.driverKind, paidInOptIn: schema.profile.paidInOptIn })
+        .from(schema.profile).where(eq(schema.profile.id, pid)).limit(1);
+      const driverKind = args.kind ?? normalizeDriverKind(existing[0]?.driverKind);
+      const optIn = args.optIn ?? existing[0]?.paidInOptIn ?? null;
+      if (existing[0]) {
+        await db.update(schema.profile).set({ driverKind, paidInOptIn: optIn }).where(eq(schema.profile.id, pid));
+      } else {
+        await db.insert(schema.profile).values({
+          id: pid, heightFt: 13, heightIn: 6, weightLbs: 80000, lengthFt: 53, mpg: 6.5,
+          dieselPrice: 3.89, tankRangeMi: 1000, lovesOff: false, pilotOff: false,
+          autoRoute: true, autoTrip: true, autoAlerts: true, autoFuel: true, autoSeal: true,
+          priority1: "safety", priority2: "net", priority3: "time", chatName: "Driver",
+          driverKind, paidInOptIn: optIn, updatedAt: new Date(),
+        });
+      }
+      ctx.invalidateQueries();
+      return { driverKind, metersOn: paidInMetersOn(driverKind, optIn) };
     },
   }),
 
