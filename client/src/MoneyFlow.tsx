@@ -26,6 +26,7 @@ import { InvoiceFactoringPanel, ReceivablesPanel } from "./FactoringPanel";
 import { AccountingPanel } from "./AccountingPanel";
 import { t as tt, type Lang } from "./i18n";
 import { Section, XBar, downloadTextFile, money } from "./NextLevel";
+import { dashMilesPace, dashSharePct, dashWeeksLabel } from "./moneyDash";
 import {
   AGING_LABEL,
   CLAIM_KINDS,
@@ -2843,14 +2844,18 @@ export function BusinessProfilePanel() {
 // driver's own Pay Book + sealed loads via getMoneyOverview — the
 // math lives server-side in moneyOverview.ts; this panel only draws.
 
+// Native STONEMILES colors (2026-12-21 reskin): grounded green,
+// warm gold, purple, warm red — never the reference's teal branding.
 const OVERVIEW_CAT_COLORS: Record<string, string> = {
-  Fuel: "#f59e0b",
-  Operations: "#38bdf8",
-  Insurance: "#a78bfa",
-  Escrow: "#2dd4bf",
+  Operations: "#3ddc84",
+  Fuel: "#ff6b5b",
+  Insurance: "#f5b93f",
+  Escrow: "#a78bfa",
   "Taxes withheld": "#f472b6",
   Other: "#94a3b8",
 };
+
+export type MoneyDashAction = "dash" | "docs" | "leaks" | "growth" | "paidin" | "menu" | "upgrade";
 
 /** The Pay door's headline figure (2026-11-17): revenue per mile
  *  over the driver's own loads sealed in the last 30 days — load
@@ -2969,224 +2974,323 @@ export function RateWatchCard() {
   );
 }
 
-export function MoneyOverviewPanel() {
+export function MoneyOverviewPanel({
+  driverName,
+  companyName,
+  truckUnit,
+  onDashAction,
+  onAsk,
+}: {
+  driverName?: string | null;
+  companyName?: string | null;
+  truckUnit?: string | null;
+  onDashAction?: (a: MoneyDashAction) => void;
+  onAsk?: (q: string) => void;
+} = {}) {
   const q = useQuery({ queryKey: ["money-overview"], queryFn: () => api.getMoneyOverview({}) });
   const d = q.data;
+  const [askText, setAskText] = useState("");
+  const [vendorOpen, setVendorOpen] = useState<string | null>(null);
+  const [piePeriod, setPiePeriod] = useState<"week" | "month" | "year">("week");
   const maxWeekNet = d ? Math.max(1, ...d.weeks.map((w) => w.net)) : 1;
   const avgPct = d?.avgWeeklyNet != null ? Math.min(100, Math.max(0, (d.avgWeeklyNet / maxWeekNet) * 100)) : null;
-  const keptPct = d && d.ytd.gross > 0 ? Math.max(0, Math.min(100, (d.keep.kept / d.ytd.gross) * 100)) : 0;
-  // Earnings pie window (2026-12-02): week / month / year over the
-  // server periods block — the same recorded paychecks as every
-  // other figure in this panel.
-  const [piePeriod, setPiePeriod] = useState<"week" | "month" | "year">("week");
+  const keptPct = d ? dashSharePct(d.keep.kept, d.ytd.gross) : null;
+  const takenPct = d ? dashSharePct(d.keep.takenOut, d.ytd.gross) : null;
+  const pace = d ? dashMilesPace(d.ytd.miles, d.weeksWithEntries) : { perWeek: null, perMonth: null, perYear: null };
   const pie = d ? d.periods[piePeriod] : null;
   const pieParts = pie ? pieSlices([pie.net, pie.deductions]) : [];
+  const name = (driverName ?? "").trim() || "Driver";
+  const company = (companyName ?? "").trim() || d?.vendors[0]?.name || "Your company";
+  const weeksLabel = d ? dashWeeksLabel(d.weeksWithEntries) : "— weeks";
+  const pills: { key: MoneyDashAction; icon: string; label: string; cls: string }[] = [
+    { key: "dash", icon: "📊", label: "DASH", cls: "on" },
+    { key: "docs", icon: "🗂️", label: "DOCS", cls: "" },
+    { key: "leaks", icon: "💧", label: "LEAKS", cls: "" },
+    { key: "growth", icon: "🚀", label: "GROWTH", cls: "" },
+    { key: "paidin", icon: "🎯", label: "PAID IN", cls: "purple" },
+    { key: "menu", icon: "☰", label: "Menu", cls: "" },
+    { key: "upgrade", icon: "⭐", label: "Upgrade", cls: "gold" },
+  ];
+  const chips = [
+    { icon: "📈", label: "Analyze my RPM trend", q: "Analyze my RPM trend — what is my rate per mile doing?" },
+    { icon: "⛽", label: "Cost of next load", q: "What will my next load cost me to run?" },
+    { icon: "🌦️", label: "Weather", q: "What is the weather on my route?" },
+  ];
+  const ask = (question: string) => {
+    const text = question.trim();
+    if (!text) return;
+    setAskText("");
+    onAsk?.(text);
+  };
+
   return (
-    <Section title={d ? `📊 Money overview — ${d.year}` : "📊 Money overview"} ariaLabel="Money overview — year to date earnings" defaultOpen>
-      {q.isLoading && <p className="text-sm text-[var(--dim)]">Reading your Pay Book…</p>}
-      {q.isError && <p className="text-sm text-[var(--dim)]">Couldn't read your money overview just now — pull to retry in a moment.</p>}
+    <section className="dash-shell" aria-label="Money dash — year to date earnings">
+      {/* Header (x, 2026-12-21): driver profile + company + weeks on
+          the left, YTD Gross big on the right. */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="dash-avatar" aria-hidden>{name.slice(0, 1).toUpperCase()}</div>
+          <div className="min-w-0">
+            <div className="truncate font-condensed text-3xl font-bold leading-none">{name}</div>
+            <div className="mt-1 truncate text-sm text-[var(--dim)]">
+              {company} · {weeksLabel}{truckUnit ? ` · Unit ${truckUnit}` : ""}
+            </div>
+          </div>
+        </div>
+        <div className="shrink-0 text-right">
+          <div className="dash-label">YTD Gross{d ? ` ${d.year}` : ""}</div>
+          <div className="dash-big text-4xl" style={{ color: "var(--ok)" }}>
+            {d?.hasData ? money(d.ytd.gross) : "—"}
+          </div>
+        </div>
+      </div>
+
+      {/* Pill row — every pill lands on a real surface. */}
+      <div className="mt-4 flex gap-2 overflow-x-auto pb-1" role="navigation" aria-label="Money dash sections">
+        {pills.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            className={`dash-pill btn-press min-w-[76px] flex-1 ${p.cls}`}
+            aria-label={`Open ${p.label}`}
+            aria-current={p.key === "dash" ? "page" : undefined}
+            onClick={() => onDashAction?.(p.key)}
+          >
+            <span className="ic" aria-hidden>{p.icon}</span>
+            <span className="lb">{p.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Ask anything — wired to Ask Meca, which answers from the
+          driver's own numbers and offers the jump. */}
+      <form
+        className="mt-3 flex gap-2"
+        onSubmit={(e) => { e.preventDefault(); ask(askText); }}
+      >
+        <label className="min-w-0 flex-1">
+          <span className="sr-only">Ask anything about your money</span>
+          <input
+            value={askText}
+            onChange={(e) => setAskText(e.target.value)}
+            placeholder="🔎 Ask anything — I know your numbers"
+            className="min-h-[56px] w-full rounded-2xl border border-[rgba(167,139,250,.45)] bg-[var(--surface)] px-4 text-base text-[var(--text)]"
+          />
+        </label>
+        <button type="submit" className="btn-press min-h-[56px] shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--surface2)] px-5 font-condensed text-lg font-bold" aria-label="Ask Meca">
+          Search
+        </button>
+      </form>
+      <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1" aria-label="Quick questions">
+        {chips.map((c) => (
+          <button key={c.label} type="button" className="dash-chip btn-press" aria-label={`Ask: ${c.label}`} onClick={() => ask(c.q)}>
+            <span aria-hidden>{c.icon}</span> {c.label}
+          </button>
+        ))}
+      </div>
+
+      {q.isLoading && <p className="mt-4 text-sm text-[var(--dim)]">Reading your Pay Book…</p>}
+      {q.isError && <p className="mt-4 text-sm text-[var(--dim)]">Couldn't read your money dash just now — try again in a moment.</p>}
+
       {d && !d.hasData && (
-        <p className="text-sm leading-relaxed text-[var(--dim)]">
-          No pay recorded yet this year — add settlements in your Pay Book and this fills in: your year-to-date gross and net,
-          what you kept vs what was taken out, every deduction grouped by kind, and your real rate per mile.
-        </p>
+        <div className="dash-card dash-edge-gold mt-4">
+          <div className="dash-label">Your money dash</div>
+          <p className="mt-2 leading-relaxed text-[var(--dim)]">
+            No pay recorded yet this year — add settlements in your Pay Book and this fills in: YTD gross and net,
+            what you kept vs what was taken out, deductions by kind, and your real rate per mile. Nothing here is
+            estimated or sampled; your own records only.
+          </p>
+        </div>
       )}
+
       {d && d.hasData && (
-        <div className="space-y-4">
-          {/* YTD header — the year's story in three numbers. */}
-          <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface2)] p-3">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-[var(--dim)]">Gross {d.year}</div>
-              <div className="font-condensed text-2xl font-bold tnum">{money(d.ytd.gross)}</div>
-            </div>
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface2)] p-3">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-[var(--dim)]">You kept</div>
-              <div className="font-condensed text-2xl font-bold tnum" style={{ color: "var(--ok)" }}>{money(d.ytd.net)}</div>
-            </div>
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface2)] p-3">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-[var(--dim)]">Margin</div>
-              <div className="font-condensed text-2xl font-bold tnum">{d.ytd.marginPct != null ? `${d.ytd.marginPct}%` : "—"}</div>
-            </div>
-          </div>
-          {d.ytd.perDiem > 0 && (
-            <p className="-mt-2 text-xs text-[var(--dim)]">Plus {money(d.ytd.perDiem)} per diem this year — non-taxable, paid separately, not counted in the gross above.</p>
-          )}
+        <div className="mt-4 space-y-3">
+          <p className="text-sm text-[var(--dim)]">
+            {weeksLabel} · {d.vendors.length} {d.vendors.length === 1 ? "carrier" : "carriers"} · tap a carrier to see its weeks
+          </p>
 
-          {/* Keep vs taken out — one split bar. */}
+          {/* By vendor / carrier */}
           <div>
-            <div className="flex h-5 w-full overflow-hidden rounded-full border border-[var(--border)]" role="img" aria-label={`Of ${money(d.ytd.gross)} gross, you kept ${money(d.keep.kept)} and ${money(d.keep.takenOut)} was taken out`}>
-              <div style={{ width: `${keptPct}%`, background: "var(--ok)" }} />
-              <div className="flex-1" style={{ background: "#f87171" }} />
-            </div>
-            <div className="mt-1.5 flex justify-between text-xs font-semibold">
-              <span style={{ color: "var(--ok)" }}>Kept {money(d.keep.kept)}</span>
-              <span className="text-red-300">Taken out {money(d.keep.takenOut)}</span>
+            <div className="dash-label mb-2">🗂️ By vendor / carrier</div>
+            <div className="space-y-2">
+              {d.vendors.map((v) => {
+                const open = vendorOpen === v.name;
+                return (
+                  <div key={v.name} className="dash-card dash-edge-green !p-0 overflow-hidden">
+                    <button
+                      type="button"
+                      className="btn-press flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left"
+                      aria-expanded={open}
+                      aria-label={`${open ? "Close" : "Open"} weeks for ${v.name}`}
+                      onClick={() => setVendorOpen(open ? null : v.name)}
+                    >
+                      <span className="text-3xl" aria-hidden>🚛</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-condensed text-2xl font-bold leading-tight" style={{ color: "var(--ok)" }}>{v.name}</span>
+                        <span className="block text-sm text-[var(--dim)]">
+                          {dashWeeksLabel(v.weeks)}{truckUnit ? ` · Unit ${truckUnit}` : ""} · kept {money(v.net)} of {money(v.gross)}
+                        </span>
+                      </span>
+                      <span aria-hidden className="text-[var(--dim)]">{open ? "▾" : "›"}</span>
+                    </button>
+                    {open && (
+                      <div className="space-y-1.5 border-t border-[var(--border)] px-4 py-3">
+                        {[...d.weeks].reverse().filter((w) => w.hasData).map((w) => (
+                          <div key={w.weekStartIso} className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-[var(--surface2)] px-3 py-2.5 text-sm">
+                            <span className="font-bold">Week of {w.label}</span>
+                            <span className="tnum">Gross {money(w.gross)} · <strong style={{ color: "var(--ok)" }}>Kept {money(w.net)}</strong>{w.miles > 0 ? ` · ${Math.round(w.miles).toLocaleString("en-US")} mi` : ""}</span>
+                          </div>
+                        ))}
+                        <p className="text-xs text-[var(--dim)]">Weeks across all carriers on file; carrier totals above are this carrier's own checks.</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          {/* Earnings pie (2026-12-02, x's ask): gross in the
-              middle, the ring split into what was taken out
-              (deductions) and what the driver kept (net) — the two
-              slices ARE the gross. Week / Month / Year recompute
-              all three figures from the server's periods block,
-              which sums the same recorded paychecks as the rest of
-              this panel; a window with no pay says so in words. */}
-          {pie && (
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--dim)]">Earnings pie</h3>
-                <div className="flex overflow-hidden rounded-full border border-[var(--border)]" role="group" aria-label="Earnings pie period">
-                  {(
-                    [
-                      { key: "week" as const, label: "Week" },
-                      { key: "month" as const, label: "Month" },
-                      { key: "year" as const, label: "Year" },
-                    ]
-                  ).map((k) => (
-                    <button
-                      key={k.key}
-                      type="button"
-                      aria-pressed={piePeriod === k.key}
-                      aria-label={`Earnings pie for this ${k.key}`}
-                      onClick={() => setPiePeriod(k.key)}
-                      className={`min-h-[44px] px-4 py-2 text-sm font-bold ${piePeriod === k.key ? "bg-[var(--accent)] text-black" : "bg-[var(--surface2)]"}`}
-                    >
-                      {k.label}
-                    </button>
-                  ))}
-                </div>
+          {/* YTD NET + AVG RPM, side by side like the picture */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="dash-card dash-edge-green min-w-0">
+              <div className="dash-label">YTD Net</div>
+              <div className="dash-big mt-1 text-4xl" style={{ color: "var(--ok)" }}>{money(d.ytd.net)}</div>
+              <p className="mt-1.5 text-sm leading-snug text-[var(--dim)]">
+                {d.ytd.marginPct != null ? `${d.ytd.marginPct}% margin` : "Margin —"}
+                {d.avgWeeklyNet != null ? <> · avg {money(d.avgWeeklyNet)}/wk</> : null}
+              </p>
+              <div className="dash-bar mt-3" role="img" aria-label={`Of ${money(d.ytd.gross)} gross, you kept ${money(d.keep.kept)} and ${money(d.keep.takenOut)} was taken out`}>
+                <div style={{ width: `${keptPct ?? 0}%`, background: "var(--ok)" }} />
+                <div className="flex-1" style={{ background: "#ff6b5b" }} />
               </div>
-              {pie.gross > 0 ? (
-                <div className="mt-2 flex flex-wrap items-center gap-4">
-                  <svg
-                    viewBox="0 0 100 100"
-                    className="h-32 w-32 shrink-0"
-                    role="img"
-                    aria-label={`Earnings pie for this ${piePeriod}: gross ${money(pie.gross)}, deductions ${money(pie.deductions)}, net ${money(pie.net)}`}
-                  >
-                    <circle cx="50" cy="50" r="42" fill="none" stroke="var(--surface2)" strokeWidth="14" />
-                    {pieParts.map((s, i) =>
-                      s.fraction > 0 ? (
-                        <circle
-                          key={i}
-                          cx="50"
-                          cy="50"
-                          r="42"
-                          fill="none"
-                          pathLength={100}
-                          stroke={i === 0 ? "var(--ok)" : "#f87171"}
-                          strokeWidth="14"
-                          strokeDasharray={`${s.dash} ${100 - s.dash}`}
-                          strokeDashoffset={s.offset}
-                          transform="rotate(-90 50 50)"
-                        />
-                      ) : null,
-                    )}
-                    <text x="50" y="45" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--dim)">GROSS</text>
-                    <text x="50" y="60" textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--text)">{money(pie.gross)}</text>
-                  </svg>
-                  <ul className="min-w-[180px] flex-1 space-y-1.5 text-sm">
-                    <li className="flex items-baseline justify-between gap-3">
-                      <span className="font-semibold">Gross earnings</span>
-                      <span className="tnum font-bold">{money(pie.gross)}</span>
-                    </li>
-                    <li className="flex items-baseline justify-between gap-3">
-                      <span className="font-semibold"><span aria-hidden className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: "#f87171" }} />Deductions</span>
-                      <span className="tnum font-bold">{money(pie.deductions)} <span className="text-xs font-semibold text-[var(--dim)]">· {Math.round(pieParts[1]!.fraction * 100)}%</span></span>
-                    </li>
-                    <li className="flex items-baseline justify-between gap-3">
-                      <span className="font-semibold"><span aria-hidden className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: "var(--ok)" }} />Net — you kept</span>
-                      <span className="tnum font-bold">{money(pie.net)} <span className="text-xs font-semibold text-[var(--dim)]">· {Math.round(pieParts[0]!.fraction * 100)}%</span></span>
-                    </li>
+              <ul className="mt-3 space-y-1.5 text-sm">
+                <li className="flex flex-wrap justify-between gap-1"><span className="text-[var(--dim)]">Paid by carrier</span><span className="tnum font-bold">{money(d.ytd.gross)} <span style={{ color: "var(--ok)" }}>100%</span></span></li>
+                <li className="flex flex-wrap justify-between gap-1"><span><span aria-hidden style={{ color: "var(--ok)" }}>■</span> You keep</span><span className="tnum font-bold">{money(d.keep.kept)} <span style={{ color: "var(--ok)" }}>{keptPct ?? "—"}%</span></span></li>
+                <li className="flex flex-wrap justify-between gap-1"><span><span aria-hidden style={{ color: "#ff6b5b" }}>■</span> Taken out</span><span className="tnum font-bold">{money(d.keep.takenOut)} <span style={{ color: "#ff6b5b" }}>{takenPct ?? "—"}%</span></span></li>
+              </ul>
+              {d.ytd.perDiem > 0 && <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">Plus {money(d.ytd.perDiem)} per diem — non-taxable, paid separately.</p>}
+            </div>
+
+            <div className="dash-card dash-edge-purple min-w-0">
+              <div className="dash-label">Avg RPM</div>
+              {d.ytd.grossPerMile != null ? (
+                <>
+                  <div className="dash-big mt-1 text-4xl" style={{ color: "#a78bfa" }}>{money(d.ytd.grossPerMile)}</div>
+                  <p className="mt-1.5 text-sm leading-snug text-[var(--dim)]">
+                    {Math.round(d.ytd.miles).toLocaleString("en-US")} sealed mi
+                    {pace.perWeek != null ? <> · ~{pace.perWeek.toLocaleString("en-US")} mi/wk</> : null}
+                    {d.ytd.netPerMile != null ? <> · net {money(d.ytd.netPerMile)}/mi</> : null}
+                  </p>
+                  <ul className="mt-3 space-y-1.5 text-sm">
+                    <li className="flex flex-wrap justify-between gap-1"><span className="text-[var(--dim)]">Per week</span><span className="tnum font-bold">{pace.perWeek != null ? `${pace.perWeek.toLocaleString("en-US")} mi` : "—"}</span></li>
+                    <li className="flex flex-wrap justify-between gap-1"><span className="text-[var(--dim)]">Per month (avg)</span><span className="tnum font-bold">{pace.perMonth != null ? `${pace.perMonth.toLocaleString("en-US")} mi` : "—"}</span></li>
+                    <li className="flex flex-wrap justify-between gap-1"><span className="text-[var(--dim)]">Full year (projected)</span><span className="tnum font-bold">{pace.perYear != null ? `${pace.perYear.toLocaleString("en-US")} mi` : "—"}</span></li>
                   </ul>
-                </div>
+                  <p className="mt-2 text-xs text-[var(--dim)]">{d.milesThisWeek.toLocaleString("en-US")} mi this week · {d.milesThisMonth.toLocaleString("en-US")} this month. Sealed loads only.</p>
+                </>
               ) : (
-                <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
-                  No pay recorded {piePeriod === "week" ? "this week" : piePeriod === "month" ? "this month" : "this year"} yet — record a settlement in your Pay Book and this window's pie fills in.
-                </p>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">No sealed-load miles on file this year yet — your real rate per mile shows here once loads seal with miles recorded.</p>
               )}
             </div>
-          )}
+          </div>
 
-          {/* Real rate per mile over sealed loads. */}
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface2)] p-3">
-            {d.ytd.grossPerMile != null ? (
-              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <span className="font-condensed text-xl font-bold tnum">{money(d.ytd.grossPerMile)}/mi <span className="text-sm font-semibold text-[var(--dim)]">gross</span></span>
-                <span className="font-condensed text-xl font-bold tnum">{money(d.ytd.netPerMile ?? 0)}/mi <span className="text-sm font-semibold text-[var(--dim)]">net</span></span>
-                <span className="text-sm text-[var(--dim)]">{d.ytd.miles.toLocaleString("en-US")} sealed mi this year · {d.milesThisWeek.toLocaleString("en-US")} this week · {d.milesThisMonth.toLocaleString("en-US")} this month</span>
-              </div>
+          {/* DEDUCTIONS */}
+          <div className="dash-card dash-edge-red">
+            <div className="dash-label">Deductions</div>
+            <div className="dash-big mt-1 text-5xl" style={{ color: "#ff6b5b" }}>{money(d.ytd.deductions)}</div>
+            <p className="mt-1 text-sm text-[var(--dim)]">All expenses taken out</p>
+            {d.categories.length > 0 ? (
+              <>
+                <div className="dash-bar mt-3" role="img" aria-label={`Deductions split: ${d.categories.map((c) => `${c.category} ${c.sharePct}%`).join(", ")}`}>
+                  {d.categories.map((c) => (
+                    <div key={c.category} style={{ width: `${c.sharePct}%`, background: OVERVIEW_CAT_COLORS[c.category] ?? "#94a3b8" }} />
+                  ))}
+                </div>
+                <ul className="mt-3 space-y-2">
+                  {d.categories.map((c) => (
+                    <li key={c.category} className="flex flex-wrap items-baseline justify-between gap-2 text-base">
+                      <span className="font-semibold"><span aria-hidden style={{ color: OVERVIEW_CAT_COLORS[c.category] ?? "#94a3b8" }}>■</span> {c.category}</span>
+                      <span className="tnum font-bold">{money(c.amount)} <span style={{ color: OVERVIEW_CAT_COLORS[c.category] ?? "#94a3b8" }}>{c.sharePct}%</span></span>
+                    </li>
+                  ))}
+                </ul>
+              </>
             ) : (
-              <p className="text-sm text-[var(--dim)]">No sealed-load miles on file this year yet — your real rate per mile shows here once loads seal with miles recorded.</p>
+              <p className="mt-2 text-sm text-[var(--dim)]">Nothing taken out on the checks recorded so far.</p>
             )}
           </div>
 
-          {/* Deductions by category. */}
-          {d.categories.length > 0 && (
-            <div>
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--dim)]">Where the taken-out money went</h3>
-              <div className="space-y-2">
-                {d.categories.map((c) => (
-                  <div key={c.category}>
-                    <div className="flex items-baseline justify-between text-sm">
-                      <span className="font-semibold">{c.category}</span>
-                      <span className="tnum">{money(c.amount)} <span className="text-xs text-[var(--dim)]">· {c.sharePct}%</span></span>
-                    </div>
-                    <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface2)]">
-                      <div className="h-full rounded-full" style={{ width: `${c.sharePct}%`, background: OVERVIEW_CAT_COLORS[c.category] ?? "#94a3b8" }} />
-                    </div>
-                  </div>
+          {/* GROWTH — trend, pie, projection (kept from the overview) */}
+          <div id="money-growth" className="dash-card dash-edge-gold scroll-mt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="dash-label">🚀 Growth — weekly net</div>
+              <div className="flex overflow-hidden rounded-full border border-[var(--border)]" role="group" aria-label="Earnings pie period">
+                {([{ key: "week" as const, label: "Week" }, { key: "month" as const, label: "Month" }, { key: "year" as const, label: "Year" }]).map((k) => (
+                  <button key={k.key} type="button" aria-pressed={piePeriod === k.key} aria-label={`Earnings pie for this ${k.key}`}
+                    onClick={() => setPiePeriod(k.key)}
+                    className={`min-h-[48px] px-4 py-2 text-sm font-bold ${piePeriod === k.key ? "bg-[var(--accent)] text-black" : "bg-[var(--surface2)]"}`}>
+                    {k.label}
+                  </button>
                 ))}
               </div>
             </div>
-          )}
-
-          {/* Weekly net trend — bars with the average line. */}
-          {d.weeks.length > 0 && (
-            <div>
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--dim)]">Weekly net — earnings trend</h3>
-              <div className="relative" style={{ height: 96 }}>
-                <div className="flex h-full items-end gap-[3px]">
-                  {d.weeks.map((w) => (
-                    <div
-                      key={w.weekStartIso}
-                      className="flex-1 rounded-t"
-                      title={`Week of ${w.label}: net ${money(w.net)}${w.hasData ? "" : " — nothing recorded"}`}
-                      style={{
-                        height: `${w.hasData ? Math.max(4, (Math.max(0, w.net) / maxWeekNet) * 100) : 2}%`,
-                        background: w.hasData ? "var(--accent)" : "var(--border)",
-                        opacity: w.hasData ? 1 : 0.6,
-                      }}
-                    />
-                  ))}
+            {d.weeks.length > 0 && (
+              <>
+                <div className="relative mt-3" style={{ height: 96 }}>
+                  <div className="flex h-full items-end gap-[3px]">
+                    {d.weeks.map((w) => (
+                      <div key={w.weekStartIso} className="flex-1 rounded-t"
+                        title={`Week of ${w.label}: net ${money(w.net)}${w.hasData ? "" : " — nothing recorded"}`}
+                        style={{ height: `${w.hasData ? Math.max(4, (Math.max(0, w.net) / maxWeekNet) * 100) : 2}%`, background: w.hasData ? "linear-gradient(180deg,var(--neon-a),var(--neon-b))" : "var(--border)", opacity: w.hasData ? 1 : 0.6 }} />
+                    ))}
+                  </div>
+                  {avgPct != null && <div className="pointer-events-none absolute left-0 right-0 border-t-2 border-dashed" style={{ bottom: `${avgPct}%`, borderColor: "var(--ok)" }} />}
                 </div>
-                {avgPct != null && (
-                  <div className="pointer-events-none absolute left-0 right-0 border-t-2 border-dashed" style={{ bottom: `${avgPct}%`, borderColor: "var(--ok)" }} />
-                )}
+                <div className="mt-1 flex justify-between text-[11px] text-[var(--dim)]">
+                  <span>{d.weeks[0]?.label}</span>
+                  {d.avgWeeklyNet != null && <span>Avg {money(d.avgWeeklyNet)}/wk (green line)</span>}
+                  <span>{d.weeks[d.weeks.length - 1]?.label}</span>
+                </div>
+              </>
+            )}
+            {pie && pie.gross > 0 ? (
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                <svg viewBox="0 0 100 100" className="h-28 w-28 shrink-0" role="img"
+                  aria-label={`Earnings pie for this ${piePeriod}: gross ${money(pie.gross)}, deductions ${money(pie.deductions)}, net ${money(pie.net)}`}>
+                  <circle cx="50" cy="50" r="42" fill="none" stroke="var(--surface2)" strokeWidth="14" />
+                  {pieParts.map((s, i) => s.fraction > 0 ? (
+                    <circle key={i} cx="50" cy="50" r="42" fill="none" pathLength={100}
+                      stroke={i === 0 ? "var(--ok)" : "#ff6b5b"} strokeWidth="14"
+                      strokeDasharray={`${s.dash} ${100 - s.dash}`} strokeDashoffset={s.offset} transform="rotate(-90 50 50)" />
+                  ) : null)}
+                  <text x="50" y="45" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--dim)">GROSS</text>
+                  <text x="50" y="60" textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--text)">{money(pie.gross)}</text>
+                </svg>
+                <ul className="min-w-[180px] flex-1 space-y-1.5 text-sm">
+                  <li className="flex justify-between gap-3"><span className="font-semibold">Gross earnings</span><span className="tnum font-bold">{money(pie.gross)}</span></li>
+                  <li className="flex justify-between gap-3"><span className="font-semibold"><span aria-hidden className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: "#ff6b5b" }} />Deductions</span><span className="tnum font-bold">{money(pie.deductions)}</span></li>
+                  <li className="flex justify-between gap-3"><span className="font-semibold"><span aria-hidden className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: "var(--ok)" }} />Net — you kept</span><span className="tnum font-bold">{money(pie.net)}</span></li>
+                </ul>
               </div>
-              <div className="mt-1 flex justify-between text-[11px] text-[var(--dim)]">
-                <span>{d.weeks[0]?.label}</span>
-                {d.avgWeeklyNet != null && <span>Avg {money(d.avgWeeklyNet)}/wk (green line)</span>}
-                <span>{d.weeks[d.weeks.length - 1]?.label}</span>
-              </div>
-            </div>
-          )}
-
-          {/* Full-year projection — only when the history supports it. */}
-          {d.projection && (
-            <div className="rounded-2xl border border-dashed border-[var(--border)] p-3">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-[var(--dim)]">Full-year projection — at your {d.year} pace</div>
-              <div className="mt-1 font-condensed text-xl font-bold tnum">~{money(d.projection.annualGross)} gross · ~{money(d.projection.annualNet)} net</div>
-              <p className="mt-1 text-xs text-[var(--dim)]">From pay in {d.projection.weeksWithEntries} of the {d.projection.weeksElapsed} weeks so far, carried to 52 weeks. A pace, not a promise.</p>
-            </div>
-          )}
+            ) : (
+              <p className="mt-2 text-sm text-[var(--dim)]">No pay recorded {piePeriod === "week" ? "this week" : piePeriod === "month" ? "this month" : "this year"} yet.</p>
+            )}
+            {d.projection && (
+              <p className="mt-3 text-sm leading-relaxed">
+                <span className="dash-label">Full-year pace · </span>
+                <strong className="tnum">~{money(d.projection.annualGross)} gross · ~{money(d.projection.annualNet)} net</strong>
+                <span className="block text-xs text-[var(--dim)]">From pay in {d.projection.weeksWithEntries} of {d.projection.weeksElapsed} weeks, carried to 52. A pace, not a promise.</span>
+              </p>
+            )}
+          </div>
 
           <p className="text-[11px] leading-relaxed text-[var(--dim)]">{d.note}</p>
         </div>
       )}
-    </Section>
+    </section>
   );
 }
+
 
 // ---------- Receipt Book ------------------------------------------------------
 // The driver's own receipt ledger for tax time (2026-12-08): snap a
@@ -3319,7 +3423,7 @@ export function PaidInPanel({ setBanner }: { setBanner: Banner; lang?: Lang }) {
           const open = openId === a.id;
           const icon = presets.find((p) => p.key === a.preset)?.icon ?? "🎯";
           return (
-            <div key={a.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface2)] p-3">
+            <div key={a.id} className="dash-meter p-3.5">
               <button
                 type="button"
                 className="btn-press block min-h-[64px] w-full text-left"
@@ -3336,7 +3440,7 @@ export function PaidInPanel({ setBanner }: { setBanner: Banner; lang?: Lang }) {
                 {a.goal != null ? (
                   <>
                     <span className="mt-2 block h-4 w-full overflow-hidden rounded-full border border-[var(--border)] bg-[var(--surface)]" role="img" aria-label={`${a.name}: ${a.percent ?? 0}% paid, ${money(a.left ?? 0)} left`}>
-                      <span className="block h-full rounded-full" style={{ width: `${Math.min(100, a.percent ?? 0)}%`, background: "var(--ok)" }} />
+                      <span className="block h-full rounded-full" style={{ width: `${Math.min(100, a.percent ?? 0)}%`, background: "linear-gradient(92deg,var(--neon-a),var(--neon-b))" }} />
                     </span>
                     <span className="mt-1.5 flex flex-wrap justify-between gap-2 text-sm font-semibold">
                       <span>{a.percent ?? 0}% paid</span>

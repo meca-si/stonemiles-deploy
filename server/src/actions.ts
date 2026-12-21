@@ -50119,6 +50119,8 @@ export const Actions = {
         year: z.object({ gross: z.number(), deductions: z.number(), net: z.number(), entryCount: z.number() }),
       }),
       categories: z.array(z.object({ category: z.string(), amount: z.number(), sharePct: z.number() })),
+      weeksWithEntries: z.number(),
+      vendors: z.array(z.object({ name: z.string(), weeks: z.number(), entryCount: z.number(), gross: z.number(), deductions: z.number(), net: z.number() })),
       milesThisWeek: z.number(),
       milesThisMonth: z.number(),
       weeks: z.array(
@@ -50172,6 +50174,7 @@ export const Actions = {
           stateWithheld: e.stateWithheld,
           otherDeductions: e.otherDeductions,
           perDiem: e.perDiem ?? 0,
+          payer: e.payer,
           deductionLines: parseDeductionLines(e.deductionLines),
         })),
         sealedLoads,
@@ -50184,6 +50187,8 @@ export const Actions = {
         keep: o.keep,
         periods: o.periods,
         categories: o.categories,
+        weeksWithEntries: o.weeksWithEntries,
+        vendors: o.vendors,
         milesThisWeek: o.milesThisWeek,
         milesThisMonth: o.milesThisMonth,
         weeks: o.weeks.map((w) => ({

@@ -244,3 +244,22 @@ describe("earnings-pie periods", () => {
     expect(o.periods.year.entryCount).toBe(1);
   });
 });
+
+describe("vendors + weeksWithEntries (Money Dash, 2026-12-21)", () => {
+  test("by-carrier totals, distinct weeks, largest gross first", () => {
+    const o = computeMoneyOverview(
+      [
+        entry({ paidAtMs: noon(2026, 2, 2), payer: "Carrier A", gross: 3000, otherDeductions: 900 }),
+        entry({ paidAtMs: noon(2026, 2, 9), payer: "Carrier A", gross: 2000, otherDeductions: 500 }),
+        entry({ paidAtMs: noon(2026, 2, 9), payer: "Carrier B", gross: 1000, otherDeductions: 100 }),
+        entry({ paidAtMs: noon(2026, 2, 16), payer: "  ", gross: 500, otherDeductions: 0 }),
+      ],
+      [],
+      noon(2026, 2, 20),
+    );
+    expect(o.weeksWithEntries).toBe(3);
+    expect(o.vendors.map((v) => v.name)).toEqual(["Carrier A", "Carrier B", "Carrier not named"]);
+    expect(o.vendors[0]).toEqual({ name: "Carrier A", weeks: 2, entryCount: 2, gross: 5000, deductions: 1400, net: 3600 });
+    expect(o.vendors.reduce((s, v) => s + v.gross, 0)).toBe(o.ytd.gross);
+  });
+});

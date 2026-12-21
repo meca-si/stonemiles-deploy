@@ -108,6 +108,8 @@ export interface MoneyOverviewEntryLike {
   /** Non-taxable per diem, paid separately — never a deduction,
    *  never in gross; reported on its own line. */
   perDiem?: number;
+  /** Who paid this check (carrier/vendor), for the by-carrier card. */
+  payer?: string;
   /** Itemized deduction lines; when present they itemize part or all
    *  of otherDeductions (the action layer keeps the two in step). */
   deductionLines?: readonly DeductionLine[];
@@ -152,6 +154,15 @@ export interface OverviewPeriod {
   entryCount: number;
 }
 
+export interface OverviewVendor {
+  name: string;
+  weeks: number;
+  entryCount: number;
+  gross: number;
+  deductions: number;
+  net: number;
+}
+
 export interface MoneyOverview {
   year: number;
   /** True when at least one paycheck is on file for the year. */
@@ -181,6 +192,10 @@ export interface MoneyOverview {
   /** Every category with a nonzero amount, largest first; amounts
    *  sum exactly to ytd.deductions. */
   categories: CategoryTotal[];
+  /** Distinct weeks with a recorded paycheck. */
+  weeksWithEntries: number;
+  /** By payer/carrier, largest gross first. */
+  vendors: OverviewVendor[];
   milesThisWeek: number;
   milesThisMonth: number;
   /** Week buckets for the year so far (last 26 when the year runs
@@ -362,6 +377,23 @@ export function computeMoneyOverview(
     year: { gross: fromCents(grossC), deductions: fromCents(deductionsC), net: fromCents(netC), entryCount: checks.length },
   };
 
+  const vendorMap = new Map<string, { weeks: Set<number>; entryCount: number; grossC: number; dedC: number }>();
+  for (const e of checks) {
+    const name = (e.payer ?? "").trim() || "Carrier not named";
+    let v = vendorMap.get(name);
+    if (!v) { v = { weeks: new Set(), entryCount: 0, grossC: 0, dedC: 0 }; vendorMap.set(name, v); }
+    v.weeks.add(weekStartMs(e.paidAtMs));
+    v.entryCount += 1;
+    v.grossC += toCents(e.gross);
+    v.dedC += toCents(e.federalWithheld) + toCents(e.stateWithheld) + toCents(e.otherDeductions);
+  }
+  const vendors: OverviewVendor[] = [...vendorMap.entries()]
+    .map(([name, v]) => ({
+      name, weeks: v.weeks.size, entryCount: v.entryCount,
+      gross: fromCents(v.grossC), deductions: fromCents(v.dedC), net: fromCents(v.grossC - v.dedC),
+    }))
+    .sort((a, b) => b.gross - a.gross);
+
   const hasData = checks.length > 0;
   return {
     year,
@@ -380,6 +412,8 @@ export function computeMoneyOverview(
     },
     keep: { kept: fromCents(netC), takenOut: fromCents(deductionsC) },
     categories,
+    weeksWithEntries,
+    vendors,
     milesThisWeek: Math.round(milesThisWeek * 10) / 10,
     milesThisMonth: Math.round(milesThisMonth * 10) / 10,
     weeks,

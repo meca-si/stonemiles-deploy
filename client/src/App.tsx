@@ -18145,7 +18145,24 @@ export function App() {
                 dashboard leads the Overview section — YTD gross/net,
                 keep-vs-taken-out, deduction categories, real $/mile,
                 weekly trend, from the driver's own records. */}
-            <MoneyOverviewPanel />
+            <div id="money-dash" className="scroll-mt-4">
+              <MoneyOverviewPanel
+                driverName={profile.chatName}
+                companyName={profile.companyName}
+                truckUnit={profile.truckUnitNumber}
+                onAsk={(question) => { tapFx(); setShowMeca(true); void sendMeca(question); }}
+                onDashAction={(a) => {
+                  tapFx();
+                  if (a === "dash") { setMoneyView("overview"); scrollToAnchor("money-dash", 150); }
+                  else if (a === "docs") goMecaDest("documents");
+                  else if (a === "leaks") { setMoneyView("pay"); scrollToAnchor("settlement-checker", 500); }
+                  else if (a === "growth") scrollToAnchor("money-growth", 150);
+                  else if (a === "paidin") scrollToAnchor("paid-in", 150);
+                  else if (a === "menu") setTab("more");
+                  else if (a === "upgrade") setShowPlans(true);
+                }}
+              />
+            </div>
             {/* Paid In payoff meters (2026-12-21): every payment
                 with a payoff day, owner-op + company lease alike. */}
             <div id="paid-in" className="scroll-mt-4">
