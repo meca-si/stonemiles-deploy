@@ -8,6 +8,16 @@
 // maximum display timers. Page-lifetime only: nothing is persisted, so
 // every fresh app open shows the splash again.
 
+/** Splash timing (x, 2026-12-21): hold at least 10s, fully gone by 15s. */
+export const SPLASH_MIN_MS = 10_000;
+export const SPLASH_MAX_MS = 15_000;
+export const SPLASH_FADE_MS = 450;
+
+/** Fade may start once boot is ready AND the minimum hold has passed. */
+export function splashShouldFade(elapsedMs: number, bootReady: boolean): boolean {
+  return bootReady && elapsedMs >= SPLASH_MIN_MS;
+}
+
 let ready = false;
 const listeners = new Set<() => void>();
 

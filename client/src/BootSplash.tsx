@@ -14,23 +14,32 @@
 // - Renders at boot, over everything, while the app loads underneath.
 // - Fades on its own once AuthGate's first /auth/me check has resolved
 //   (bootSignal.markBootReady) — no tap needed, ever.
-// - Stays up at least MIN_MS so the warning is actually readable, and
-//   never longer than MAX_MS, so a slow network can't trap the driver
-//   on it. The moment the fade starts it stops eating touches.
+// - Stays up at least 10 seconds (x, 2026-12-21: splash shows
+//   10–15 seconds) and is fully gone by 15 seconds even if loading
+//   stalls, so a slow network can't trap the driver on it. A plain
+//   loading bar + words show it is loading, not frozen. The moment
+//   the fade starts it stops eating touches.
 // - Page-lifetime only: no storage flags, so it shows again on the
 //   next fresh open, same as Love's.
 //
 // Pure overlay: it changes no auth, routing, or app behaviour.
 
 import { useEffect, useRef, useState } from "react";
-import { isBootReady, onBootReady } from "./bootSignal";
+import {
+  isBootReady,
+  onBootReady,
+  SPLASH_FADE_MS,
+  SPLASH_MAX_MS,
+  SPLASH_MIN_MS,
+  splashShouldFade,
+} from "./bootSignal";
 import appIcon from "./assets/app-icon.webp";
 import w900Day from "./assets/w900-splash-day.webp";
 import w900Night from "./assets/w900-splash-night.webp";
 
-const MIN_MS = 1800;
-const MAX_MS = 4000;
-const FADE_MS = 450;
+const MIN_MS = SPLASH_MIN_MS;
+const MAX_MS = SPLASH_MAX_MS;
+const FADE_MS = SPLASH_FADE_MS;
 
 export function BootSplash() {
   const [fading, setFading] = useState(false);
@@ -48,11 +57,11 @@ export function BootSplash() {
     const tryFade = () => {
       if (!isBootReady()) return;
       const elapsed = Date.now() - startedAt.current;
-      if (elapsed >= MIN_MS) beginFade();
+      if (splashShouldFade(elapsed, isBootReady())) beginFade();
     };
     const unsubscribe = onBootReady(tryFade);
     const minTimer = window.setTimeout(tryFade, MIN_MS);
-    const maxTimer = window.setTimeout(beginFade, MAX_MS);
+    const maxTimer = window.setTimeout(beginFade, MAX_MS - FADE_MS);
     return () => {
       unsubscribe();
       window.clearTimeout(minTimer);
@@ -88,7 +97,7 @@ export function BootSplash() {
         pointerEvents: fading ? "none" : "auto",
       }}
     >
-      <style>{`@keyframes splash-roll { from { transform: scale(1.06) translateX(1.5%); } to { transform: scale(1.16) translateX(-1.5%); } }`}</style>
+      <style>{`@keyframes splash-roll { from { transform: scale(1.06) translateX(1.5%); } to { transform: scale(1.16) translateX(-1.5%); } } @keyframes splash-load { from { width: 4%; } to { width: 100%; } }`}</style>
       {/* Rolling photo layer + readability gradient. */}
       <div
         aria-hidden="true"
@@ -98,7 +107,7 @@ export function BootSplash() {
           backgroundImage: `url(${bg})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
-          animation: "splash-roll 4.5s ease-out forwards",
+          animation: "splash-roll 15s ease-out forwards",
         }}
       />
       <div
@@ -166,6 +175,30 @@ export function BootSplash() {
           Always obey all traffic laws and practice safe driving. Do not
           manually operate this app while your vehicle is in motion.
         </p>
+        {/* Plain loading indicator: bar fills across the hold so the
+            screen reads as loading, not frozen. */}
+        <div style={{ marginTop: 26 }} aria-hidden="true">
+          <div
+            style={{
+              height: 10,
+              borderRadius: 999,
+              background: "rgba(232,236,244,0.25)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                height: "100%",
+                borderRadius: 999,
+                background: "#4ade80",
+                animation: `splash-load ${MAX_MS}ms linear forwards`,
+              }}
+            />
+          </div>
+          <div style={{ fontSize: 17, fontWeight: 700, marginTop: 10 }}>
+            Loading STONEMILES…
+          </div>
+        </div>
       </div>
     </div>
   );
