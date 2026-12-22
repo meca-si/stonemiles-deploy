@@ -18605,18 +18605,22 @@ type MarketPulseView = {
   weekNumber: number;
   weekEnding: string;
   weekLabel: string;
-  totalRatePerMile: number;
-  totalChangeCents: number;
-  totalYoyPct: number;
-  totalLoadsChangePct: number;
+  totalRatePerMile: number | null;
+  totalChangeCents: number | null;
+  totalYoyPct: number | null;
+  totalLoadsChangePct: number | null;
   mdiNote: string | null;
+  whatThisMeans: string[];
+  howToUse: string[];
   equipment: Array<{
     key: string;
     label: string;
     ratePerMile: number | null;
     changeCents: number;
-    yoyPct: number;
+    changeLabel: string | null;
+    yoyPct: number | null;
     loadsChangePct: number;
+    note: string | null;
   }>;
   /** Lanes no weekly index publishes (oversize first) — honest list. */
   noIndexLanes: Array<{
@@ -18684,7 +18688,14 @@ function marketPulseViewFromRecord(rec: MarketPulseRecord, now: Date): MarketPul
     totalYoyPct: rec.totalYoyPct,
     totalLoadsChangePct: rec.totalLoadsChangePct,
     mdiNote: rec.mdiNote,
-    equipment: orderedEquipment(rec),
+    whatThisMeans: [
+      `Total market rates ${rec.totalChangeCents >= 0 ? "rose" : "fell"} ${Math.abs(rec.totalChangeCents).toFixed(1)}¢ this week.`,
+    ],
+    howToUse: [
+      "Use this to judge direction before you negotiate — is your lane rising or slipping?",
+      "These are broker-posted averages: market direction, not a quote for your load.",
+    ],
+    equipment: orderedEquipment(rec).map((eq) => ({ ...eq, changeLabel: null, note: null })),
     noIndexLanes: NO_INDEX_LANES.map((lane) => ({
       key: lane.key,
       label: lane.label,
@@ -18699,6 +18710,56 @@ function marketPulseViewFromRecord(rec: MarketPulseRecord, now: Date): MarketPul
     stale: marketPulseIsStale(rec.weekEnding, now),
     ageDays: marketPulseAgeDays(rec.weekEnding, now),
     staleNote: marketPulseStaleNote(rec, now),
+  };
+}
+
+/**
+ * The canonical weekly summary (RATE_WATCH_BENCHMARKS in
+ * rateWatch.ts — the ONE file a weekly refresh edits) as a Market
+ * Pulse view. Week 50's summary published changes/percents only, so
+ * absolutes are null here and the card shows direction only; the
+ * stored DB week (manual entry) wins only when it is NEWER.
+ */
+function marketPulseViewFromBenchmarks(now: Date): MarketPulseView {
+  const b = RATE_WATCH_BENCHMARKS;
+  const keyByEquipment: Record<string, string> = { dry_van: "dryvan", reefer: "reefer", flatbed: "flatbed" };
+  return {
+    weekNumber: b.weekNumber,
+    weekEnding: b.weekEndingIso,
+    weekLabel: `${b.weekLabel} · ${b.weekEndingLabel}`,
+    totalRatePerMile: b.totalSpotPerMile,
+    totalChangeCents: b.totalChangeCents,
+    totalYoyPct: null,
+    totalLoadsChangePct: null,
+    mdiNote: null,
+    whatThisMeans: [...b.whatThisMeans],
+    howToUse: [...b.howToUse],
+    equipment: b.rows.map((r) => ({
+      key: keyByEquipment[r.equipment] ?? r.equipment,
+      label: r.label,
+      ratePerMile: r.ratePerMile,
+      changeCents: r.changeCents,
+      changeLabel: r.weeklyChange,
+      yoyPct: r.vsLastYearPct,
+      loadsChangePct: r.loadsChangePct ?? 0,
+      note: r.note,
+    })),
+    noIndexLanes: NO_INDEX_LANES.map((lane) => ({
+      key: lane.key,
+      label: lane.label,
+      note: lane.note,
+      contextKey: lane.contextKey,
+      contextLabel: lane.contextKey ? EQUIPMENT_LABELS[lane.contextKey] : null,
+    })),
+    alsoPublished: ALSO_PUBLISHED_SEGMENTS.map((seg) => ({ ...seg })),
+    label: MARKET_PULSE_LABEL,
+    source: "Truckstop.com / FTR",
+    sourceLine: `Source: Truckstop.com / FTR · ${b.weekLabel} · ${b.weekEndingLabel}`,
+    stale: marketPulseIsStale(b.weekEndingIso, now),
+    ageDays: marketPulseAgeDays(b.weekEndingIso, now),
+    staleNote: marketPulseIsStale(b.weekEndingIso, now)
+      ? `This is the last week on file (${b.weekLabel} · ${b.weekEndingLabel}, ${marketPulseAgeDays(b.weekEndingIso, now)} days old) — a newer week's summary hasn't been entered yet.`
+      : null,
   };
 }
 
@@ -18741,21 +18802,30 @@ async function loadMarketPulseView(ctx: Ctx): Promise<MarketPulseView> {
       .orderBy(desc(schema.marketPulseWeeks.weekEnding))
       .limit(1);
   }
-  return marketPulseViewFromRecord(marketPulseRecordFromRow(rows[0]!), new Date());
+  const now = new Date();
+  const stored = rows[0] ? marketPulseRecordFromRow(rows[0]) : null;
+  if (!stored || RATE_WATCH_BENCHMARKS.weekEndingIso >= stored.weekEnding) {
+    return marketPulseViewFromBenchmarks(now);
+  }
+  return marketPulseViewFromRecord(stored, now);
 }
 
 const marketPulseViewSchema = z.object({
   weekNumber: z.number(),
   weekEnding: z.string(),
   weekLabel: z.string(),
-  totalRatePerMile: z.number(),
-  totalChangeCents: z.number(),
-  totalYoyPct: z.number(),
-  totalLoadsChangePct: z.number(),
+  totalRatePerMile: z.number().nullable(),
+  totalChangeCents: z.number().nullable(),
+  totalYoyPct: z.number().nullable(),
+  totalLoadsChangePct: z.number().nullable(),
   mdiNote: z.string().nullable(),
+  whatThisMeans: z.array(z.string()),
+  howToUse: z.array(z.string()),
   equipment: z.array(z.object({
     key: z.string(), label: z.string(), ratePerMile: z.number().nullable(),
-    changeCents: z.number(), yoyPct: z.number(), loadsChangePct: z.number(),
+    changeCents: z.number(), changeLabel: z.string().nullable(),
+    yoyPct: z.number().nullable(), loadsChangePct: z.number(),
+    note: z.string().nullable(),
   })),
   noIndexLanes: z.array(z.object({
     key: z.string(), label: z.string(), note: z.string(),
@@ -50271,17 +50341,24 @@ export const Actions = {
     response: z.object({
       benchmarks: z.object({
         weekLabel: z.string(),
+        weekNumber: z.number(),
+        weekEndingIso: z.string(),
         weekEndingLabel: z.string(),
         source: z.string(),
-        totalSpotPerMile: z.number(),
+        totalSpotPerMile: z.number().nullable(),
+        totalChangeCents: z.number().nullable(),
+        whatThisMeans: z.array(z.string()),
+        howToUse: z.array(z.string()),
         rows: z.array(
           z.object({
             equipment: z.string(),
             label: z.string(),
             ratePerMile: z.number().nullable(),
             weeklyChange: z.string(),
+            changeCents: z.number(),
             loadsChangePct: z.number().nullable(),
-            vsLastYearPct: z.number(),
+            vsLastYearPct: z.number().nullable(),
+            direction: z.enum(["up", "down", "flat"]),
             note: z.string().nullable(),
           }),
         ),
@@ -50332,9 +50409,14 @@ export const Actions = {
       return {
         benchmarks: {
           weekLabel: b.weekLabel,
+          weekNumber: b.weekNumber,
+          weekEndingIso: b.weekEndingIso,
           weekEndingLabel: b.weekEndingLabel,
           source: b.source,
           totalSpotPerMile: b.totalSpotPerMile,
+          totalChangeCents: b.totalChangeCents,
+          whatThisMeans: [...b.whatThisMeans],
+          howToUse: [...b.howToUse],
           rows: b.rows.map((r) => ({ ...r })),
         },
         nationalRpm: {

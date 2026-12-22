@@ -2855,7 +2855,7 @@ const OVERVIEW_CAT_COLORS: Record<string, string> = {
   Other: "#94a3b8",
 };
 
-export type MoneyDashAction = "dash" | "docs" | "leaks" | "growth" | "paidin" | "menu" | "upgrade";
+export type MoneyDashAction = "dash" | "docs" | "leaks" | "growth" | "paidin" | "rates" | "menu" | "upgrade";
 
 /** The Pay door's headline figure (2026-11-17): revenue per mile
  *  over the driver's own loads sealed in the last 30 days — load
@@ -2908,31 +2908,67 @@ export function RateWatchCard() {
   const pct = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}%`;
   return (
     <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5" aria-label="Rate Watch — market benchmarks and the Stonervision Rate Index">
-      <div className="text-[11px] font-bold uppercase tracking-wide text-[var(--dim)]">📈 Rate Watch</div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="font-condensed text-2xl font-bold">📈 Rate Watch</div>
+        {d && (
+          <span className="shrink-0 rounded-full border border-[rgba(245,185,63,.65)] bg-[var(--surface2)] px-3 py-1.5 text-sm font-extrabold text-[var(--accent)]">
+            {d.benchmarks.weekLabel} · {d.benchmarks.weekEndingLabel}
+          </span>
+        )}
+      </div>
       {q.isLoading && <p className="mt-1 text-sm text-[var(--dim)]">Reading the market and your sealed loads…</p>}
       {q.isError && <p className="mt-1 text-sm text-[var(--dim)]">Couldn't read Rate Watch just now — try again in a moment.</p>}
       {d && (
         <>
-          <div className="mt-2 text-[11px] font-bold uppercase tracking-wide text-[var(--dim)]">
-            Market — {d.benchmarks.weekLabel} · {d.benchmarks.weekEndingLabel}
-          </div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="font-condensed text-3xl font-bold tnum">{money(d.benchmarks.totalSpotPerMile)}/mi</span>
-            <span className="text-sm text-[var(--dim)]">total spot average, fuel included</span>
-          </div>
-          <ul className="mt-2 space-y-1.5">
-            {d.benchmarks.rows.map((r) => (
-              <li key={r.equipment} className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 rounded-xl bg-[var(--surface2)] px-3 py-2">
-                <span className="min-w-[4.5rem] font-condensed text-base font-bold leading-tight">{r.label}</span>
-                {r.ratePerMile != null && <span className="font-condensed text-base font-bold leading-tight tnum">{money(r.ratePerMile)}/mi</span>}
-                <span className="text-sm font-bold">{r.weeklyChange} this week</span>
-                <span className="text-sm font-bold" style={{ color: "var(--ok)" }}>{pct(r.vsLastYearPct)} vs last year</span>
-                {r.loadsChangePct != null && <span className="text-sm text-[var(--dim)]">loads {pct(r.loadsChangePct)}</span>}
-                {r.note && <span className="text-sm text-[var(--dim)]">· {r.note}</span>}
+          {(d.benchmarks.totalSpotPerMile != null || d.benchmarks.totalChangeCents != null) && (
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              {d.benchmarks.totalSpotPerMile != null && (
+                <>
+                  <span className="font-condensed text-3xl font-bold tnum">{money(d.benchmarks.totalSpotPerMile)}/mi</span>
+                  <span className="text-sm text-[var(--dim)]">total spot average, fuel included</span>
+                </>
+              )}
+              {d.benchmarks.totalChangeCents != null && (
+                <span className="text-base font-extrabold" style={{ color: d.benchmarks.totalChangeCents < 0 ? "var(--danger)" : "var(--ok)" }}>
+                  {d.benchmarks.totalChangeCents < 0 ? "▼" : "▲"} {d.benchmarks.totalChangeCents > 0 ? "+" : ""}{d.benchmarks.totalChangeCents}¢ total market this week
+                </span>
+              )}
+            </div>
+          )}
+          <ol className="mt-3 space-y-2">
+            {d.benchmarks.rows.map((r, i) => (
+              <li key={r.equipment} className="rounded-2xl border border-[var(--border)] bg-[var(--surface2)] px-3.5 py-3">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full bg-[var(--accent)] font-condensed text-lg font-extrabold text-black" aria-hidden>{i + 1}</span>
+                  <span className="font-condensed text-2xl font-bold leading-tight">{r.label}</span>
+                  {r.ratePerMile != null && <span className="font-condensed text-xl font-bold leading-tight tnum">{money(r.ratePerMile)}/mi</span>}
+                  <span className="text-base font-extrabold" style={{ color: r.direction === "down" ? "var(--danger)" : "var(--ok)" }}>
+                    {r.direction === "down" ? "▼" : "▲"} {r.weeklyChange} this week
+                  </span>
+                  {r.vsLastYearPct != null && <span className="text-sm font-bold" style={{ color: "var(--ok)" }}>{pct(r.vsLastYearPct)} vs last year</span>}
+                  {r.loadsChangePct != null && <span className="text-sm font-semibold text-[var(--dim)]">Loads {pct(r.loadsChangePct)}</span>}
+                </div>
+                {r.note && <p className="mt-1.5 text-[15px] leading-relaxed">{r.note}</p>}
               </li>
             ))}
-          </ul>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--dim)]">{d.benchmarks.source} — market direction, not a quote for any load.</p>
+          </ol>
+          {d.benchmarks.whatThisMeans.length > 0 && (
+            <div className="mt-3 rounded-2xl border border-[rgba(167,139,250,.5)] px-3.5 py-3">
+              <h3 className="font-condensed text-xl font-bold">What this means</h3>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-[15px] leading-relaxed">
+                {d.benchmarks.whatThisMeans.map((line) => <li key={line}>{line}</li>)}
+              </ul>
+            </div>
+          )}
+          {d.benchmarks.howToUse.length > 0 && (
+            <div className="mt-2 rounded-2xl border border-[rgba(61,220,132,.45)] px-3.5 py-3">
+              <h3 className="font-condensed text-xl font-bold">How to use this</h3>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-[15px] leading-relaxed">
+                {d.benchmarks.howToUse.map((line) => <li key={line}>{line}</li>)}
+              </ul>
+            </div>
+          )}
+          <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">Source: {d.benchmarks.source} · {d.benchmarks.weekLabel} · {d.benchmarks.weekEndingLabel} — market direction, not a quote for your load.</p>
 
           <div className="mt-3 text-[11px] font-bold uppercase tracking-wide text-[var(--dim)]">
             Stonervision Rate Index — last {d.index.windowDays} days
@@ -3008,6 +3044,7 @@ export function MoneyOverviewPanel({
     { key: "leaks", icon: "💧", label: "LEAKS", cls: "" },
     { key: "growth", icon: "🚀", label: "GROWTH", cls: "" },
     { key: "paidin", icon: "🎯", label: "PAID IN", cls: "purple" },
+    { key: "rates", icon: "📈", label: "RATES", cls: "" },
     { key: "menu", icon: "☰", label: "Menu", cls: "" },
     { key: "upgrade", icon: "⭐", label: "Upgrade", cls: "gold" },
   ];

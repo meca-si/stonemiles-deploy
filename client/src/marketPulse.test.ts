@@ -26,10 +26,12 @@ const WEEK_43_VIEW: MarketPulseView = {
   totalYoyPct: 41.5,
   totalLoadsChangePct: 8.5,
   mdiNote: "Market Demand Index at a four-week high",
+  whatThisMeans: ["Total market rates fell 1.3¢ this week."],
+  howToUse: ["Market direction, not a quote for your load."],
   equipment: [
-    { key: "flatbed", label: "Flatbed", ratePerMile: 3.31, changeCents: -1.6, yoyPct: 42, loadsChangePct: 11.2 },
-    { key: "dryvan", label: "Dry van", ratePerMile: 2.85, changeCents: -2.5, yoyPct: 48, loadsChangePct: 6.3 },
-    { key: "reefer", label: "Reefer", ratePerMile: 3.45, changeCents: -3.5, yoyPct: 41, loadsChangePct: 4.2 },
+    { key: "flatbed", label: "Flatbed", ratePerMile: 3.31, changeCents: -1.6, changeLabel: null, yoyPct: 42, loadsChangePct: 11.2, note: null },
+    { key: "dryvan", label: "Dry van", ratePerMile: 2.85, changeCents: -2.5, changeLabel: null, yoyPct: 48, loadsChangePct: 6.3, note: null },
+    { key: "reefer", label: "Reefer", ratePerMile: 3.45, changeCents: -3.5, changeLabel: null, yoyPct: 41, loadsChangePct: 4.2, note: null },
   ],
   noIndexLanes: [
     { key: "oversize", label: "Oversize / heavy haul", note: "No weekly index — every load prices on its own permits, escorts, and dimensions, so no honest average exists.", contextKey: "flatbed", contextLabel: "Flatbed" },
@@ -65,9 +67,9 @@ describe("card render model — Week 43", () => {
   test("equipment rows carry the seeded figures, formatted — price included", () => {
     const m = buildMarketPulseCardModel(WEEK_43_VIEW);
     expect(m.rows).toEqual([
-      { key: "flatbed", label: "Flatbed", rateLabel: "$3.31/mi", changeLabel: "−1.6¢ this week", yoyLabel: "+42% vs last year", loadsLabel: "Loads +11.2%" },
-      { key: "dryvan", label: "Dry van", rateLabel: "$2.85/mi", changeLabel: "−2.5¢ this week", yoyLabel: "+48% vs last year", loadsLabel: "Loads +6.3%" },
-      { key: "reefer", label: "Reefer", rateLabel: "$3.45/mi", changeLabel: "−3.5¢ this week", yoyLabel: "+41% vs last year", loadsLabel: "Loads +4.2%" },
+      { key: "dryvan", number: 1, label: "Dry van", rateLabel: "$2.85/mi", changeLabel: "−2.5¢ this week", direction: "down", arrow: "▼", yoyLabel: "+48% vs last year", loadsLabel: "Loads +6.3%", note: null },
+      { key: "reefer", number: 2, label: "Reefer", rateLabel: "$3.45/mi", changeLabel: "−3.5¢ this week", direction: "down", arrow: "▼", yoyLabel: "+41% vs last year", loadsLabel: "Loads +4.2%", note: null },
+      { key: "flatbed", number: 3, label: "Flatbed", rateLabel: "$3.31/mi", changeLabel: "−1.6¢ this week", direction: "down", arrow: "▼", yoyLabel: "+42% vs last year", loadsLabel: "Loads +11.2%", note: null },
     ]);
   });
 
@@ -120,7 +122,7 @@ describe("all-freight coverage — the no-index lanes render priced-less", () =>
       },
     ]);
     // It never leaks into the current week's priced rows.
-    expect(m.rows.map((r) => r.key)).toEqual(["flatbed", "dryvan", "reefer"]);
+    expect(m.rows.map((r) => r.key)).toEqual(["dryvan", "reefer", "flatbed"]);
   });
 
   test("when the flatbed rate itself is unpublished, the context pointer disappears too", () => {
@@ -135,16 +137,50 @@ describe("all-freight coverage — the no-index lanes render priced-less", () =>
   });
 });
 
-describe("flatbed-first ordering", () => {
-  test("flatbed leads even when the server rows arrive out of order", () => {
+describe("numbered ordering", () => {
+  test("1 Dry Van, 2 Reefer, 3 Flatbed even when server rows arrive out of order", () => {
     const shuffled: MarketPulseView = {
       ...WEEK_43_VIEW,
       equipment: [WEEK_43_VIEW.equipment[2]!, WEEK_43_VIEW.equipment[0]!, WEEK_43_VIEW.equipment[1]!],
     };
     expect(orderEquipmentRows(shuffled.equipment).map((r) => r.key)).toEqual([
-      "flatbed", "dryvan", "reefer",
+      "dryvan", "reefer", "flatbed",
     ]);
-    expect(buildMarketPulseCardModel(shuffled).rows[0]?.key).toBe("flatbed");
+    expect(buildMarketPulseCardModel(shuffled).rows[0]?.key).toBe("dryvan");
+  });
+});
+
+describe("Week 50 direction-only week — no invented absolutes", () => {
+  test("null totals/rates render as no $ figure, numbered with arrows and notes", () => {
+    const m = buildMarketPulseCardModel({
+      ...WEEK_43_VIEW,
+      weekNumber: 50,
+      weekEnding: "2026-12-18",
+      weekLabel: "Week 50 · ending Dec 18, 2026",
+      totalRatePerMile: null,
+      totalChangeCents: 4.2,
+      totalYoyPct: null,
+      totalLoadsChangePct: null,
+      mdiNote: null,
+      whatThisMeans: ["Total market rates rose 4.2¢ — the fourth gain in five weeks."],
+      howToUse: ["Market direction, not a quote for your load."],
+      equipment: [
+        { key: "dryvan", label: "Dry Van", ratePerMile: null, changeCents: 1.7, changeLabel: "+1.7¢", yoyPct: 33, loadsChangePct: 1.7, note: "About 9¢ below the all-time high." },
+        { key: "reefer", label: "Reefer", ratePerMile: null, changeCents: -5, changeLabel: "−5¢", yoyPct: null, loadsChangePct: 3.6, note: "Volume more than 12% below last year." },
+        { key: "flatbed", label: "Flatbed", ratePerMile: null, changeCents: 5, changeLabel: "just over +5¢", yoyPct: null, loadsChangePct: 0.6, note: "Largest gain for this week in six years." },
+      ],
+    });
+    expect(m.weekLabel).toBe("Week 50 · ending Dec 18, 2026");
+    expect(m.totalRateLabel).toBeNull();
+    expect(m.totalChangeLabel).toBe("+4.2¢ this week");
+    expect(m.rows.map((r) => [r.number, r.label, r.arrow, r.rateLabel])).toEqual([
+      [1, "Dry Van", "▲", null],
+      [2, "Reefer", "▼", null],
+      [3, "Flatbed", "▲", null],
+    ]);
+    expect(m.rows[2]?.changeLabel).toBe("just over +5¢ this week");
+    expect(m.whatThisMeans[0]).toContain("fourth gain");
+    expect(m.howToUse[0]).toContain("not a quote");
   });
 });
 

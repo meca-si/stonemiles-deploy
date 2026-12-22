@@ -104,26 +104,37 @@ describe("computeRateIndex", () => {
 });
 
 describe("RATE_WATCH_BENCHMARKS", () => {
-  test("carries exactly the published Week 45 figures, nothing invented", () => {
+  test("carries exactly the published Week 50 figures, nothing invented", () => {
     const b = RATE_WATCH_BENCHMARKS;
-    expect(b.weekLabel).toBe("Week 45");
-    expect(b.weekEndingLabel).toContain("Nov 13, 2026");
+    expect(b.weekLabel).toBe("Week 50");
+    expect(b.weekNumber).toBe(50);
+    expect(b.weekEndingIso).toBe("2026-12-18");
+    expect(b.weekEndingLabel).toContain("Dec 18, 2026");
     expect(b.source).toContain("Truckstop.com / FTR");
-    expect(b.totalSpotPerMile).toBe(3.16);
+    // The Week 50 summary published changes/percents ONLY — no
+    // absolute $/mi may appear anywhere in the benchmarks.
+    expect(b.totalSpotPerMile).toBeNull();
+    expect(b.totalChangeCents).toBe(4.2);
+    expect(b.rows.map((r) => r.label)).toEqual(["Dry Van", "Reefer", "Flatbed"]);
+    for (const r of b.rows) expect(r.ratePerMile).toBeNull();
     const byLabel = new Map(b.rows.map((r) => [r.label, r]));
-    // Dry van: no clean national absolute was published — null, with
-    // the change and the year-over-year only.
-    expect(byLabel.get("Dry van")?.ratePerMile).toBe(null);
-    expect(byLabel.get("Dry van")?.weeklyChange).toBe("eased <1¢");
-    expect(byLabel.get("Dry van")?.loadsChangePct).toBe(-2.2);
-    expect(byLabel.get("Dry van")?.vsLastYearPct).toBe(48);
-    expect(byLabel.get("Reefer")?.weeklyChange).toBe("+3¢");
-    expect(byLabel.get("Reefer")?.loadsChangePct).toBe(-1.8);
-    expect(byLabel.get("Reefer")?.vsLastYearPct).toBe(41);
-    expect(byLabel.get("Flatbed")?.weeklyChange).toBe("−7.6¢");
-    expect(byLabel.get("Flatbed")?.loadsChangePct).toBe(-7.3);
-    expect(byLabel.get("Flatbed")?.vsLastYearPct).toBe(39);
-    expect(byLabel.get("Flatbed")?.note).toContain("since August");
+    expect(byLabel.get("Dry Van")?.weeklyChange).toBe("+1.7¢");
+    expect(byLabel.get("Dry Van")?.loadsChangePct).toBe(1.7);
+    expect(byLabel.get("Dry Van")?.vsLastYearPct).toBe(33);
+    expect(byLabel.get("Dry Van")?.direction).toBe("up");
+    expect(byLabel.get("Dry Van")?.note).toContain("9¢ below the all-time high");
+    expect(byLabel.get("Reefer")?.weeklyChange).toBe("−5¢");
+    expect(byLabel.get("Reefer")?.loadsChangePct).toBe(3.6);
+    expect(byLabel.get("Reefer")?.vsLastYearPct).toBeNull();
+    expect(byLabel.get("Reefer")?.direction).toBe("down");
+    expect(byLabel.get("Reefer")?.note).toContain("29¢");
+    expect(byLabel.get("Flatbed")?.weeklyChange).toBe("just over +5¢");
+    expect(byLabel.get("Flatbed")?.loadsChangePct).toBe(0.6);
+    expect(byLabel.get("Flatbed")?.vsLastYearPct).toBeNull();
+    expect(byLabel.get("Flatbed")?.direction).toBe("up");
+    expect(byLabel.get("Flatbed")?.note).toContain("six years");
+    expect(b.whatThisMeans.join(" ")).toContain("fourth gain in five weeks");
+    expect(b.howToUse.join(" ")).toContain("not a quote for your load");
   });
 });
 

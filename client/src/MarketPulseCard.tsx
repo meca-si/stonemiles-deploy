@@ -20,48 +20,62 @@ export function MarketPulseCard({ pulse }: { pulse: MarketPulseView }) {
   const m = buildMarketPulseCardModel(pulse);
   return (
     <section className="glass-panel p-3.5" aria-label="Market Pulse — weekly spot-rate context">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-condensed text-xl font-semibold">📈 {m.heading}</h2>
-        <span className="shrink-0 rounded-full bg-[var(--surface2)] px-2.5 py-1 text-xs font-bold">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-condensed text-2xl font-bold">📈 {m.heading}</h2>
+        <span className="shrink-0 rounded-full border border-[rgba(245,185,63,.65)] bg-[var(--surface2)] px-3 py-1.5 text-sm font-extrabold text-[var(--accent)]">
           {m.weekLabel}
         </span>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-condensed text-3xl font-bold tnum leading-none">
-          {m.totalRateLabel}
-        </span>
-        <span className="text-sm font-semibold text-[var(--dim)]">
-          total spot avg, incl. fuel
-        </span>
-        <span className="text-sm font-bold">{m.totalChangeLabel}</span>
-        <span className="text-sm font-bold text-[var(--ok)]">{m.totalYoyLabel}</span>
-        <span className="text-sm font-semibold">{m.totalLoadsLabel}</span>
-      </div>
-      {m.mdiNote && (
-        <p className="mt-1 text-sm text-[var(--dim)]">{m.mdiNote}.</p>
+      {(m.totalRateLabel || m.totalChangeLabel) && (
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          {m.totalRateLabel && (
+            <>
+              <span className="font-condensed text-3xl font-bold tnum leading-none">{m.totalRateLabel}</span>
+              <span className="text-sm font-semibold text-[var(--dim)]">total spot avg, incl. fuel</span>
+            </>
+          )}
+          {m.totalChangeLabel && <span className="text-base font-extrabold">{m.totalChangeLabel} total market</span>}
+          {m.totalYoyLabel && <span className="text-sm font-bold text-[var(--ok)]">{m.totalYoyLabel}</span>}
+          {m.totalLoadsLabel && <span className="text-sm font-semibold">{m.totalLoadsLabel}</span>}
+        </div>
       )}
+      {m.mdiNote && <p className="mt-1 text-sm text-[var(--dim)]">{m.mdiNote}.</p>}
 
-      <ul className="mt-3 space-y-2">
+      <ol className="mt-3 space-y-2">
         {m.rows.map((row) => (
-          <li
-            key={row.key}
-            className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-xl bg-[var(--surface2)] px-3 py-2.5"
-          >
-            <span className="min-w-[5.5rem] font-condensed text-lg font-bold leading-tight">
-              {row.label}
-            </span>
-            {row.rateLabel && (
-              <span className="font-condensed text-lg font-bold leading-tight tnum">
-                {row.rateLabel}
+          <li key={row.key} className="rounded-2xl border border-[var(--border)] bg-[var(--surface2)] px-3.5 py-3">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full bg-[var(--accent)] font-condensed text-lg font-extrabold text-black" aria-hidden>{row.number}</span>
+              <span className="font-condensed text-2xl font-bold leading-tight">{row.label}</span>
+              {row.rateLabel && <span className="font-condensed text-xl font-bold leading-tight tnum">{row.rateLabel}</span>}
+              <span className="text-base font-extrabold" style={{ color: row.direction === "down" ? "var(--danger)" : "var(--ok)" }}>
+                {row.arrow} {row.changeLabel}
               </span>
-            )}
-            <span className="text-sm font-bold">{row.changeLabel}</span>
-            <span className="text-sm font-bold text-[var(--ok)]">{row.yoyLabel}</span>
-            <span className="text-sm font-semibold text-[var(--dim)]">{row.loadsLabel}</span>
+              {row.yoyLabel && <span className="text-sm font-bold text-[var(--ok)]">{row.yoyLabel}</span>}
+              <span className="text-sm font-semibold text-[var(--dim)]">{row.loadsLabel}</span>
+            </div>
+            {row.note && <p className="mt-1.5 text-[15px] leading-relaxed">{row.note}</p>}
           </li>
         ))}
-      </ul>
+      </ol>
+
+      {m.whatThisMeans.length > 0 && (
+        <div className="mt-3 rounded-2xl border border-[rgba(167,139,250,.5)] px-3.5 py-3">
+          <h3 className="font-condensed text-xl font-bold">What this means</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-[15px] leading-relaxed">
+            {m.whatThisMeans.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+        </div>
+      )}
+      {m.howToUse.length > 0 && (
+        <div className="mt-2 rounded-2xl border border-[rgba(61,220,132,.45)] px-3.5 py-3">
+          <h3 className="font-condensed text-xl font-bold">How to use this</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-[15px] leading-relaxed">
+            {m.howToUse.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+        </div>
+      )}
 
       {m.alsoPublishedRows.length > 0 && (
         <div className="mt-3">

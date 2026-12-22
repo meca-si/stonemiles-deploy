@@ -18,8 +18,10 @@ export type MarketPulseEquipmentView = {
   label: string;
   ratePerMile: number | null;
   changeCents: number;
-  yoyPct: number;
+  changeLabel: string | null;
+  yoyPct: number | null;
   loadsChangePct: number;
+  note: string | null;
 };
 
 export type MarketPulseNoIndexLaneView = {
@@ -43,11 +45,13 @@ export type MarketPulseView = {
   weekNumber: number;
   weekEnding: string;
   weekLabel: string;
-  totalRatePerMile: number;
-  totalChangeCents: number;
-  totalYoyPct: number;
-  totalLoadsChangePct: number;
+  totalRatePerMile: number | null;
+  totalChangeCents: number | null;
+  totalYoyPct: number | null;
+  totalLoadsChangePct: number | null;
   mdiNote: string | null;
+  whatThisMeans: string[];
+  howToUse: string[];
   equipment: MarketPulseEquipmentView[];
   noIndexLanes: MarketPulseNoIndexLaneView[];
   alsoPublished: MarketPulseAlsoPublishedView[];
@@ -62,20 +66,27 @@ export type MarketPulseView = {
 export type MarketPulseCardModel = {
   heading: string;
   weekLabel: string;
-  /** "$3.23/mi" — the total spot average, the card's only $/mi figure. */
-  totalRateLabel: string;
-  totalChangeLabel: string;
-  totalYoyLabel: string;
-  totalLoadsLabel: string;
+  /** "$3.23/mi" when published, else null — never invented. */
+  totalRateLabel: string | null;
+  totalChangeLabel: string | null;
+  totalYoyLabel: string | null;
+  totalLoadsLabel: string | null;
   mdiNote: string | null;
+  whatThisMeans: string[];
+  howToUse: string[];
   rows: Array<{
     key: string;
+    /** 1, 2, 3 — the summary post's numbered format. */
+    number: number;
     label: string;
     /** "$3.31/mi" when the week's report published the lane's rate, else null. */
     rateLabel: string | null;
     changeLabel: string;
-    yoyLabel: string;
+    direction: "up" | "down" | "flat";
+    arrow: string;
+    yoyLabel: string | null;
     loadsLabel: string;
+    note: string | null;
   }>;
   /** Lanes with no published weekly index — named, reasoned, unpriced. */
   noIndexRows: Array<{
@@ -103,9 +114,9 @@ export type MarketPulseCardModel = {
   staleNote: string | null;
 };
 
-const EQUIPMENT_ORDER = ["flatbed", "dryvan", "reefer"];
+const EQUIPMENT_ORDER = ["dryvan", "reefer", "flatbed"];
 
-/** Flatbed first (x's lane), then dry van, then reefer — always. */
+/** The summary post's numbered order: 1 Dry Van, 2 Reefer, 3 Flatbed. */
 export function orderEquipmentRows(
   equipment: MarketPulseEquipmentView[],
 ): MarketPulseEquipmentView[] {
@@ -133,18 +144,24 @@ export function buildMarketPulseCardModel(pulse: MarketPulseView): MarketPulseCa
   return {
     heading: "Market Pulse",
     weekLabel: pulse.weekLabel,
-    totalRateLabel: `$${pulse.totalRatePerMile.toFixed(2)}/mi`,
-    totalChangeLabel: formatChangeCents(pulse.totalChangeCents),
-    totalYoyLabel: `${formatSignedPct(pulse.totalYoyPct)} vs last year`,
-    totalLoadsLabel: `Loads ${formatSignedPct(pulse.totalLoadsChangePct)}`,
+    totalRateLabel: pulse.totalRatePerMile != null ? `$${pulse.totalRatePerMile.toFixed(2)}/mi` : null,
+    totalChangeLabel: pulse.totalChangeCents != null ? formatChangeCents(pulse.totalChangeCents) : null,
+    totalYoyLabel: pulse.totalYoyPct != null ? `${formatSignedPct(pulse.totalYoyPct)} vs last year` : null,
+    totalLoadsLabel: pulse.totalLoadsChangePct != null ? `Loads ${formatSignedPct(pulse.totalLoadsChangePct)}` : null,
     mdiNote: pulse.mdiNote,
-    rows: ordered.map((eq) => ({
+    whatThisMeans: pulse.whatThisMeans ?? [],
+    howToUse: pulse.howToUse ?? [],
+    rows: ordered.map((eq, i) => ({
       key: eq.key,
+      number: i + 1,
       label: eq.label,
       rateLabel: eq.ratePerMile != null ? `$${eq.ratePerMile.toFixed(2)}/mi` : null,
-      changeLabel: formatChangeCents(eq.changeCents),
-      yoyLabel: `${formatSignedPct(eq.yoyPct)} vs last year`,
+      changeLabel: eq.changeLabel ? `${eq.changeLabel} this week` : formatChangeCents(eq.changeCents),
+      direction: eq.changeCents > 0 ? "up" : eq.changeCents < 0 ? "down" : "flat",
+      arrow: eq.changeCents > 0 ? "▲" : eq.changeCents < 0 ? "▼" : "■",
+      yoyLabel: eq.yoyPct != null ? `${formatSignedPct(eq.yoyPct)} vs last year` : null,
       loadsLabel: `Loads ${formatSignedPct(eq.loadsChangePct)}`,
+      note: eq.note ?? null,
     })),
     alsoPublishedRows: (pulse.alsoPublished ?? []).map((seg) => ({
       key: seg.key,

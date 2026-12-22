@@ -136,10 +136,13 @@ for (let i = 0; i < 3; i++) {
 }
 
 describe("getRateWatch", () => {
-  test("the benchmarks ride along exactly as seeded for Week 45", async () => {
+  test("the benchmarks ride along exactly as seeded for Week 50", async () => {
     const r = await Actions.getRateWatch.handler(danaCtx, {});
-    expect(r.benchmarks.weekLabel).toBe("Week 45");
-    expect(r.benchmarks.totalSpotPerMile).toBe(3.16);
+    expect(r.benchmarks.weekLabel).toBe("Week 50");
+    expect(r.benchmarks.weekEndingLabel).toContain("Dec 18, 2026");
+    expect(r.benchmarks.totalSpotPerMile).toBeNull();
+    expect(r.benchmarks.totalChangeCents).toBe(4.2);
+    expect(r.benchmarks.rows.map((x) => x.label)).toEqual(["Dry Van", "Reefer", "Flatbed"]);
     expect(r.benchmarks.source).toContain("Truckstop.com / FTR");
     expect(r.benchmarks.rows).toHaveLength(3);
     expect(r.note).toContain("not a quote");
