@@ -130,3 +130,83 @@ export function paperworkInboundEmailFromEnv(
     verifySecret: (candidate) => candidate.length > 0 && candidate === secret,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Admin paperwork import (x, 2026-12-27: "Build the paperwork
+// auto-upload — BOL/POD goes straight in"). Meca receives paperwork
+// in chat and files it into the owner's profile through
+// importPaperworkAdmin (actions.ts). The credential is a server env
+// token (PAPERWORK_IMPORT_TOKEN) that never ships in the client;
+// unset env = the door does not exist. Comparison is constant-time
+// over equal-length strings and length-checked first, so a wrong
+// token learns nothing from timing.
+// ---------------------------------------------------------------------------
+
+export function paperworkImportTokenOk(
+  env: Record<string, string | undefined>,
+  candidate: string,
+): boolean {
+  const secret = env.PAPERWORK_IMPORT_TOKEN?.trim();
+  if (!secret || secret.length < 32) return false;
+  if (candidate.length !== secret.length) return false;
+  let diff = 0;
+  for (let i = 0; i < secret.length; i++) {
+    diff |= secret.charCodeAt(i) ^ candidate.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+/** Load numbers arrive as "4937158-1", "#0363888", "0363888" —
+ *  compare on alphanumerics only, case-folded. */
+export function normalizeLoadNumber(raw: string): string {
+  return raw.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export interface ImportLoadCandidate {
+  id: number;
+  referenceNumber: string | null;
+  pickupCity: string | null;
+  deliveryCity: string | null;
+  pickupText: string | null;
+  deliveryText: string | null;
+}
+
+/** Pick the one load an import names, or null (unattached) when the
+ *  match is absent or ambiguous — paper filed to the WRONG load is
+ *  worse than paper waiting in the vault. Load number wins; lane +
+ *  date text is the fallback and must single out exactly one. */
+export function matchImportLoad(
+  loads: ImportLoadCandidate[],
+  args: {
+    loadId?: number | null;
+    loadNumber?: string | null;
+    pickupCity?: string | null;
+    deliveryCity?: string | null;
+    dateText?: string | null;
+  },
+): ImportLoadCandidate | null {
+  if (args.loadId != null) {
+    return loads.find((l) => l.id === args.loadId) ?? null;
+  }
+  const wanted = args.loadNumber ? normalizeLoadNumber(args.loadNumber) : "";
+  if (wanted) {
+    const hits = loads.filter(
+      (l) => l.referenceNumber != null && normalizeLoadNumber(l.referenceNumber) === wanted,
+    );
+    return hits.length === 1 ? hits[0]! : null;
+  }
+  const pc = args.pickupCity?.trim().toLowerCase();
+  const dc = args.deliveryCity?.trim().toLowerCase();
+  const dt = args.dateText?.trim().toLowerCase();
+  if (!pc && !dc) return null;
+  const hits = loads.filter((l) => {
+    if (pc && (l.pickupCity ?? "").toLowerCase() !== pc) return false;
+    if (dc && (l.deliveryCity ?? "").toLowerCase() !== dc) return false;
+    if (dt) {
+      const texts = `${l.pickupText ?? ""} ${l.deliveryText ?? ""}`.toLowerCase();
+      if (!texts.includes(dt)) return false;
+    }
+    return true;
+  });
+  return hits.length === 1 ? hits[0]! : null;
+}

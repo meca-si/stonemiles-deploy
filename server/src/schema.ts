@@ -112,6 +112,7 @@ export const paidInBooks = impl.paidInBooks;
 export const settlements = impl.settlements;
 export const scaleTickets = impl.scaleTickets;
 export const personalDocs = impl.personalDocs;
+export const paperworkImportKeys = impl.paperworkImportKeys;
 export const verifyCodes = impl.verifyCodes;
 export const dvirReports = impl.dvirReports;
 export const eldConnections = impl.eldConnections;

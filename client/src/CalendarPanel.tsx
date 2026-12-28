@@ -107,6 +107,8 @@ function chipCls(e: { kind: string; state: string | null; eventType?: string | n
       return "bg-amber-500/20 text-amber-200";
     case "payday":
       return e.state === "paid" ? "bg-emerald-500/20 text-emerald-200" : "border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]";
+    case "statement":
+      return "bg-sky-500/20 text-sky-200";
     default:
       return "bg-[var(--surface)] text-[var(--text)]";
   }
@@ -128,6 +130,8 @@ function chipLabel(e: CalEvent): string {
       return `⚠️ ${e.title}`;
     case "payday":
       return e.state === "paid" ? "💵 Payday — paid" : "💵 Payday — expected";
+    case "statement":
+      return "🧾 Statement day";
     case "user_event": {
       const meta = USER_EVENT_TYPES.find((t) => t.value === e.eventType);
       return `${meta?.icon ?? "🗓️"} ${e.title}`;
@@ -198,11 +202,21 @@ export function CalendarPanel({ onOpenCredential, onOpenLoad }: { onOpenCredenti
 
   const windowStart = view === "week" ? startOfWeek(anchor) : startOfMonth(anchor);
   const windowEnd = view === "week" ? addDays(windowStart, 7) : new Date(windowStart.getFullYear(), windowStart.getMonth() + 1, 1);
-  const fromIso = windowStart.toISOString();
-  const toIso = windowEnd.toISOString();
+  // Month grid alignment (x, 2026-12-28: Dec 24 showed under TUE):
+  // the header row starts Sunday, so the grid must start on the
+  // Sunday ON OR BEFORE the 1st — rendering day 1 in the first
+  // cell put every date under the wrong weekday whenever the 1st
+  // wasn't a Sunday. Pad to whole weeks on both ends; the padded
+  // days render dimmed (inMonth=false below).
+  const gridStart = view === "week" ? windowStart : startOfWeek(windowStart);
+  const gridEnd = view === "week" ? windowEnd : addDays(startOfWeek(addDays(windowEnd, -1)), 7);
+  const fromIso = gridStart.toISOString();
+  const toIso = gridEnd.toISOString();
   const days = useMemo(() => {
     const out: Date[] = [];
-    for (let t = windowStart.getTime(); t < windowEnd.getTime(); t += DAY_MS) out.push(new Date(t));
+    // Calendar arithmetic, not +DAY_MS: a DST shift must not move
+    // a cell onto the wrong date.
+    for (let d = gridStart; d < gridEnd; d = addDays(d, 1)) out.push(d);
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromIso, toIso]);
@@ -463,7 +477,7 @@ export function CalendarPanel({ onOpenCredential, onOpenLoad }: { onOpenCredenti
             </div>
 
             <p className="mt-2 text-[11px] leading-relaxed text-[var(--dim)]">
-              🚛 load · 🏠 time off (dashed = waiting on the desk) · ⏰ home-time deadline · 🪪 document expiry (red) with ⚠️ renewal warnings at 60/30/7 days · 💵 payday — expected until the payment is recorded · 🏠📌🔧 your own events — add them under My events; tap a day to edit or delete one.
+              🚛 load · 🏠 time off (dashed = waiting on the desk) · ⏰ home-time deadline · 🪪 document expiry (red) with ⚠️ renewal warnings at 60/30/7 days · 🧾 statement day (Friday) · 💵 payday (Monday) — expected until the payment is recorded · 🏠📌🔧 your own events — add them under My events; tap a day to edit or delete one.
             </p>
 
             {/* Selected day detail */}

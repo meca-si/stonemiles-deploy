@@ -322,6 +322,8 @@ import {
 } from "./nextLoad";
 import {
   docsDoorStateFor,
+  matchImportLoad,
+  paperworkImportTokenOk,
   sniffDoorDocMime,
   DOOR_SUBMISSIONS_PER_HOUR,
 } from "./paperworkDoor";
@@ -3968,7 +3970,10 @@ async function filePaperworkDocument(
     mime: string;
     filedBy: string;
     driverUsername: string;
-    via: "app" | "door";
+    via: "app" | "door" | "import";
+    /** Admin import only: a second page of the same kind inserts an
+     *  additional row instead of replacing the first page. */
+    allowAdditional?: boolean;
   },
 ): Promise<{ row: LoadPaperworkRow; replaced: boolean } | null> {
   // UPLOAD ARMOR (SENTRY, 2026-11-17): whichever door a document
@@ -3984,7 +3989,7 @@ async function filePaperworkDocument(
   const now = new Date();
   const existing = await paperworkRowFor(ctx, args.loadId, args.docKind);
   let row: LoadPaperworkRow;
-  if (existing) {
+  if (existing && !(args.allowAdditional && existing.sha256 !== sha256)) {
     await db
       .update(schema.loadPaperwork)
       .set({
@@ -4052,7 +4057,8 @@ async function filePaperworkDocument(
             sha256,
             mime: args.mime,
             filedBy: args.filedBy,
-            replaced: existing != null,
+            via: args.via,
+            replaced: existing != null && !args.allowAdditional,
             at: now.toISOString(),
           },
   });
@@ -30297,6 +30303,176 @@ export const Actions = {
     },
   }),
 
+  // ---- Admin paperwork import (x, 2026-12-27) --------------------------
+  // Meca receives BOL/POD/rate-con paperwork in chat and files it
+  // straight into the owner's profile — the door that was missing
+  // when the Dec 27 backfill could not attach files. Credential:
+  // PAPERWORK_IMPORT_TOKEN env (server-only, never in the client);
+  // unset/short env = door closed. The token IS the credential
+  // (capability pattern, like the docs door), so this action is in
+  // PUBLIC_ACTIONS and every call is token-checked first, before
+  // any data is read. Matched rate_con/bol/pod enter the SAME
+  // intake as in-app filings (filePaperworkDocument: blob + row +
+  // seal + extraction). No match / statement / fuel / other lands
+  // in the profile's document vault (personal_docs) as unattached
+  // paperwork — visible in the app, never filed to a wrong load.
+  // Every import seals a paperwork_imported audit entry.
+  importPaperworkAdmin: defineAction({
+    description: "ADMIN: import one paperwork file (rate con / BOL / POD / statement / fuel receipt / other) into a profile by unit or profile id, matched to a load by load number or lane+date when possible; unattached paperwork lands in the profile document vault. Requires the server import token.",
+    request: z.object({
+      token: z.string().min(1).max(200),
+      profileId: z.number().int().positive().nullable().default(null),
+      unit: z.string().max(40).nullable().default(null),
+      loadId: z.number().int().positive().nullable().default(null),
+      loadNumber: z.string().max(80).nullable().default(null),
+      pickupCity: z.string().max(80).nullable().default(null),
+      deliveryCity: z.string().max(80).nullable().default(null),
+      dateText: z.string().max(80).nullable().default(null),
+      docKind: z.enum(["rate_con", "bol", "pod", "statement", "fuel_receipt", "other"]),
+      fileName: z.string().max(160).nullable().default(null),
+      note: z.string().max(300).nullable().default(null),
+      dataBase64: z.string().min(100).max(12_000_000),
+    }),
+    response: z.object({
+      ok: z.boolean(),
+      error: z.string().nullable(),
+      docId: z.number().nullable(),
+      attached: z.boolean(),
+      loadId: z.number().nullable(),
+      lane: z.string().nullable(),
+      duplicate: z.boolean(),
+    }),
+    async handler(ctx, args) {
+      const refuse = (error: string) => ({
+        ok: false, error, docId: null, attached: false,
+        loadId: null, lane: null, duplicate: false,
+      });
+      // Credential: env token when set, else a live hash row in
+      // paperwork_import_keys (token itself never stored).
+      let authorized = paperworkImportTokenOk(process.env, args.token);
+      if (!authorized && args.token.length >= 32) {
+        const dbAuth = ctx.db<typeof schema>();
+        const candidateHash = await sha256Bytes(new TextEncoder().encode(args.token));
+        const keyRows = await dbAuth.select().from(schema.paperworkImportKeys)
+          .where(eq(schema.paperworkImportKeys.tokenHash, candidateHash)).limit(1);
+        authorized = keyRows.length > 0 && keyRows[0]!.revokedAt == null;
+      }
+      if (!authorized) return refuse("Import not authorized.");
+      let bytes: Uint8Array;
+      try {
+        bytes = base64ToBytes(args.dataBase64);
+      } catch {
+        return refuse("That file couldn't be read — nothing was filed.");
+      }
+      // Sniffed, never claimed (the door rule): PDF/JPG/PNG only,
+      // size-bounded both ways.
+      const mime = sniffDoorDocMime(bytes);
+      if (!mime) return refuse("That file isn't a PDF, JPG, or PNG document — nothing was filed.");
+      const db = ctx.db<typeof schema>();
+      // Resolve the ONE profile this import may touch.
+      let profile: typeof schema.profile.$inferSelect | undefined;
+      if (args.profileId != null) {
+        profile = (await db.select().from(schema.profile)
+          .where(eq(schema.profile.id, args.profileId)).limit(1))[0];
+      } else if (args.unit?.trim()) {
+        const hits = await db.select().from(schema.profile)
+          .where(eq(schema.profile.truckUnitNumber, args.unit.trim()));
+        if (hits.length > 1) return refuse("That unit matches more than one profile — import by profile id.");
+        profile = hits[0];
+      } else {
+        return refuse("Name the profile (profileId or unit) — nothing was filed.");
+      }
+      if (!profile) return refuse("No such profile — nothing was filed.");
+      const sha256 = await sha256Bytes(new Uint8Array(bytes));
+      const profileLoads = await db.select().from(schema.loads)
+        .where(eq(schema.loads.profileId, profile.id));
+      const matched = matchImportLoad(profileLoads, args);
+      const loadKind = args.docKind === "rate_con" || args.docKind === "bol" || args.docKind === "pod"
+        ? (args.docKind as PaperworkDocKind) : null;
+      const safeName = (args.fileName ?? "paperwork").replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 120);
+      if (matched && loadKind) {
+        const load = profileLoads.find((l) => l.id === matched.id)!;
+        // Same bytes already on this load+kind: idempotent no-op.
+        const rows = await paperworkRowsFor(ctx, load.id);
+        const dupe = rows.find((r) => r.docKind === loadKind && r.sha256 === sha256);
+        if (dupe) {
+          return {
+            ok: true, error: null, docId: dupe.id, attached: true,
+            loadId: load.id,
+            lane: laneLabel(load.pickupCity, load.pickupState, load.deliveryCity, load.deliveryState),
+            duplicate: true,
+          };
+        }
+        const driverUsername = (await driverUsernameForLoad(ctx, load)) ?? profile.socialUsername ?? "driver";
+        const filed = await filePaperworkDocument(ctx, {
+          loadId: load.id,
+          docKind: loadKind,
+          bytes,
+          mime,
+          filedBy: "meca-import",
+          driverUsername,
+          via: "import",
+          allowAdditional: true,
+        });
+        if (!filed) return refuse("The document couldn't be filed — try again.");
+        await appendChain(ctx, {
+          refKind: "load", refId: load.id, sessionId: null,
+          event: "paperwork_imported",
+          payload: {
+            loadId: load.id, paperworkId: filed.row.id, docKind: loadKind,
+            sha256, mime, fileName: safeName, profileId: profile.id,
+            attached: true, at: new Date().toISOString(),
+          },
+        });
+        ctx.invalidateQueries();
+        return {
+          ok: true, error: null, docId: filed.row.id, attached: true,
+          loadId: load.id,
+          lane: laneLabel(load.pickupCity, load.pickupState, load.deliveryCity, load.deliveryState),
+          duplicate: false,
+        };
+      }
+      // Unattached: profile document vault, visible in the app.
+      const existingDocs = await db.select().from(schema.personalDocs)
+        .where(eq(schema.personalDocs.profileId, profile.id));
+      const dupeDoc = existingDocs.find((d) => (d.notes ?? "").includes(sha256));
+      if (dupeDoc) {
+        return {
+          ok: true, error: null, docId: dupeDoc.id, attached: false,
+          loadId: null, lane: null, duplicate: true,
+        };
+      }
+      const blobKey = `paperwork-import-${profile.id}-${sha256.slice(0, 16)}`;
+      await ctx.blobs.put(blobKey, bytes, { contentType: mime });
+      const labelBits = [args.docKind.replace("_", " "), args.loadNumber ? `#${args.loadNumber}` : null, safeName]
+        .filter(Boolean).join(" · ");
+      const ins = await db.insert(schema.personalDocs).values({
+        profileId: profile.id,
+        kind: "other",
+        label: `Paperwork — ${labelBits}`.slice(0, 160),
+        notes: [args.note?.trim() || null, `imported by Meca; sha256 ${sha256}`]
+          .filter(Boolean).join(" — "),
+        blobKey,
+        mime,
+      }).returning({ id: schema.personalDocs.id });
+      const docId = ins[0]?.id ?? null;
+      await appendChain(ctx, {
+        refKind: "driver", refId: profile.id, sessionId: null,
+        event: "paperwork_imported",
+        payload: {
+          profileId: profile.id, docId, docKind: args.docKind,
+          loadNumber: args.loadNumber, sha256, mime, fileName: safeName,
+          attached: false, at: new Date().toISOString(),
+        },
+      });
+      ctx.invalidateQueries();
+      return {
+        ok: true, error: null, docId, attached: false,
+        loadId: null, lane: null, duplicate: false,
+      };
+    },
+  }),
+
   // ---- Autonomy core (Research Wave 2 item 1) ------------------------------
   // Automatic check calls + status syndication + exception queues.
   // The evaluator (evaluateLoadAutonomy above) derives milestones
@@ -54491,7 +54667,10 @@ export const Actions = {
           const state = paydayState(paydayMs, paidDays);
           events.push({
             kind: "payday",
-            at: new Date(paydayMs).toISOString(),
+            // UTC noon: the client buckets by LOCAL date, and a
+            // UTC-midnight marker lands on the previous local day
+            // across the US (Monday payday showed Sunday).
+            at: new Date(paydayMs + 12 * 3_600_000).toISOString(),
             endAt: null,
             title: state === "paid" ? "Payday — paid" : "Payday — expected",
             detail:
@@ -54503,6 +54682,33 @@ export const Actions = {
             boardLoadId: null,
             loadId: null,
             state,
+            credentialKey: null,
+            requestId: null,
+            eventId: null,
+            eventType: null,
+            locked: false,
+          });
+        }
+      }
+
+      // Statement day (x, 2026-12-28: "Statement on every Friday
+      // and payday every Monday" — the Gast cycle). A weekly
+      // MONDAY payday carries its statement the Friday before
+      // (payday - 3 days); paperwork in by Monday 11:58 AM CT
+      // makes that Friday's statement, paid the next Monday.
+      if (settings?.payCycleKind === "weekly" && settings.payWeekday === 1) {
+        for (const paydayMs of projectPaydays(settings, fromMs, toMs + 7 * 86_400_000)) {
+          const statementMs = paydayMs - 3 * 86_400_000;
+          if (statementMs < fromMs || statementMs >= toMs) continue;
+          events.push({
+            kind: "statement",
+            at: new Date(statementMs + 12 * 3_600_000).toISOString(),
+            endAt: null,
+            title: "Statement day",
+            detail: "Carrier statement lands today (Friday) — payday is Monday. Paperwork in by Monday 11:58 AM CT makes this Friday's statement.",
+            boardLoadId: null,
+            loadId: null,
+            state: null,
             credentialKey: null,
             requestId: null,
             eventId: null,
@@ -54925,7 +55131,7 @@ export const Actions = {
           const state = paydayState(paydayMs, paidDays);
           evts.push({
             kind: "payday",
-            at: new Date(paydayMs).toISOString(),
+            at: new Date(paydayMs + 12 * 3_600_000).toISOString(),
             endAt: null,
             title: state === "paid" ? "Payday — paid" : "Payday — expected",
             detail: null,

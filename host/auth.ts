@@ -1914,4 +1914,9 @@ export const PUBLIC_ACTIONS = new Set<string>([
   // the driver to confirm, sealed with ids/kind only.
   "getDocsDoorInfo",
   "submitDocsDoorPaperwork",
+  // Admin paperwork import (2026-12-27): the PAPERWORK_IMPORT_TOKEN
+  // env secret IS the credential — checked inside the action before
+  // any data is read; unset env closes the door entirely. It files
+  // paperwork into ONE named profile (Meca's auto-upload for x).
+  "importPaperworkAdmin",
 ]);

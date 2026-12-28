@@ -71,6 +71,11 @@ services:
       # owner enters the key at deploy.
       - key: INFERENCE_API_KEY
         sync: false
+      # Admin paperwork import token (2026-12-27): Meca's auto-upload
+      # door (importPaperworkAdmin). Long random secret, owner-entered;
+      # unset = door closed. See PAPERWORK-IMPORT.md.
+      - key: PAPERWORK_IMPORT_TOKEN
+        sync: false
 
 databases:
   - name: stonemiles-db

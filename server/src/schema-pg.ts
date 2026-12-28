@@ -5423,6 +5423,20 @@ export const autoExceptions = pgTable("auto_exceptions", {
 // status through the same row, gated in actions.ts. Uniqueness of
 // (load_id, doc_kind) is kept by the intake upsert, the same way
 // the doc-copies ledger dedupes on its key.
+// Admin paperwork import keys (2026-12-27): SHA-256 hash of the
+// import token Meca presents to importPaperworkAdmin. The token
+// itself is never stored; env PAPERWORK_IMPORT_TOKEN, when set,
+// takes precedence. Revoke by setting revoked_at / deleting the row.
+export const paperworkImportKeys = pgTable("paperwork_import_keys", {
+  id: serial("id").primaryKey(),
+  tokenHash: text("token_hash").notNull(),
+  label: text("label"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+});
+
 export const loadPaperwork = pgTable("load_paperwork", {
   id: serial("id").primaryKey(),
   loadId: integer("load_id").notNull(),

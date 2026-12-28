@@ -5411,6 +5411,17 @@ export const autoExceptions = sqliteTable("auto_exceptions", {
 // status through the same row, gated in actions.ts. Uniqueness of
 // (load_id, doc_kind) is kept by the intake upsert, the same way
 // the doc-copies ledger dedupes on its key.
+// Admin paperwork import keys (2026-12-27) — SQLite twin.
+export const paperworkImportKeys = sqliteTable("paperwork_import_keys", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  tokenHash: text("token_hash").notNull(),
+  label: text("label"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
+});
+
 export const loadPaperwork = sqliteTable("load_paperwork", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   loadId: integer("load_id").notNull(),
