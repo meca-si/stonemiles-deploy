@@ -64,24 +64,22 @@ export interface RateWatchBenchmarks {
 }
 
 export const RATE_WATCH_BENCHMARKS: RateWatchBenchmarks = {
-  // Week 50 (x, 2026-12-22: "Do the app update like this" — the
-  // Truckstop.com / FTR Week 50 summary post, week ending Dec 18,
-  // 2026). The post published CHANGES and percents only — no
-  // absolute $/mi anywhere — so every ratePerMile/totalSpotPerMile
-  // here is null and the cards show direction only. Never fill an
-  // absolute in from an older week. NEXT WEEK'S REFRESH = edit this
-  // one object (and the preview/site copies of it).
-  weekLabel: "Week 50",
-  weekNumber: 50,
-  weekEndingIso: "2026-12-18",
-  weekEndingLabel: "ending Dec 18, 2026",
+  // Week 51 — Truckstop.com / FTR Spot Market Insights, week ending
+  // Dec 25, 2026, released Dec 28, 2026 (Tuesday refresh, x Dec 22).
+  // This week's summary published absolutes: total $3.34, dry van
+  // $3.13 (all-time record), reefer $3.87, flatbed $3.29.
+  // NEXT WEEK'S REFRESH = edit this one object (and preview/site).
+  weekLabel: "Week 51",
+  weekNumber: 51,
+  weekEndingIso: "2026-12-25",
+  weekEndingLabel: "ending Dec 25, 2026",
   source: "Truckstop.com / FTR — broker-posted spot averages",
-  totalSpotPerMile: null,
-  totalChangeCents: 4.2,
+  totalSpotPerMile: 3.34,
+  totalChangeCents: 12.7,
   whatThisMeans: [
-    "Total market rates rose 4.2¢ — the fourth gain in five weeks.",
-    "Diesel is falling, so rates excluding fuel are beating all-in rates year over year for the first time since Labor Day.",
-    "Dry van sits about 9¢ below its all-time high, with the holiday weeks still ahead.",
+    "Total market rates rose 12.7¢ to $3.34/mi — the largest weekly increase in exactly four years, nearly 35% above the same week last year.",
+    "Dry van hit an all-time record at $3.13/mi. Reefer surged 48.1¢ to $3.87/mi, less than 9¢ below its all-time high.",
+    "Load postings fell 46.7% for Christmas week — normal for the holiday — but volume was almost 40% higher than a year ago.",
   ],
   howToUse: [
     "Use this to judge direction before you negotiate — is your lane rising or slipping?",
@@ -92,35 +90,35 @@ export const RATE_WATCH_BENCHMARKS: RateWatchBenchmarks = {
     {
       equipment: "dry_van",
       label: "Dry Van",
-      ratePerMile: null,
-      weeklyChange: "+1.7¢",
-      changeCents: 1.7,
-      loadsChangePct: 1.7,
-      vsLastYearPct: 33,
+      ratePerMile: 3.13,
+      weeklyChange: "+12.3¢",
+      changeCents: 12.3,
+      loadsChangePct: -45.1,
+      vsLastYearPct: null,
       direction: "up",
-      note: "Biggest gain for this week since 2020, and about 9¢ below the all-time high. Volume almost 7% higher than a year ago.",
+      note: "All-time record — 3¢ above the prior record from Week 26, close to 34% higher than a year ago. Loads fell 45.1% for the holiday, volume up more than 44% year over year.",
     },
     {
       equipment: "reefer",
       label: "Reefer",
-      ratePerMile: null,
-      weeklyChange: "−5¢",
-      changeCents: -5,
-      loadsChangePct: 3.6,
-      vsLastYearPct: null,
-      direction: "down",
-      note: "Slipped after dropping about 29¢ the week before. Volume still more than 12% below last year — the weakest prior-year comparison since early January.",
+      ratePerMile: 3.87,
+      weeklyChange: "+48.1¢",
+      changeCents: 48.1,
+      loadsChangePct: -12.9,
+      vsLastYearPct: 32.5,
+      direction: "up",
+      note: "Second-largest weekly spike on record, less than 9¢ below the all-time high from the final week of 2021. Loads dropped 12.9%, volume more than 11% higher than a year ago.",
     },
     {
       equipment: "flatbed",
       label: "Flatbed",
-      ratePerMile: null,
-      weeklyChange: "just over +5¢",
-      changeCents: 5,
-      loadsChangePct: 0.6,
+      ratePerMile: 3.29,
+      weeklyChange: "+4.8¢",
+      changeCents: 4.8,
+      loadsChangePct: -53.9,
       vsLastYearPct: null,
       direction: "up",
-      note: "Largest gain for this week in six years, after falling nearly 5¢ the week before. Volume nearly 11% higher than a year ago.",
+      note: "Healthy gain, more than 39% above last year but more than 56¢ below the all-time high reached in June. Loads plunged 53.9% for the holiday, volume up just under 50% year over year.",
     },
   ],
 };

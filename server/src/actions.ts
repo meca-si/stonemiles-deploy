@@ -18722,8 +18722,8 @@ function marketPulseViewFromRecord(rec: MarketPulseRecord, now: Date): MarketPul
 /**
  * The canonical weekly summary (RATE_WATCH_BENCHMARKS in
  * rateWatch.ts — the ONE file a weekly refresh edits) as a Market
- * Pulse view. Week 50's summary published changes/percents only, so
- * absolutes are null here and the card shows direction only; the
+ * Pulse view. Week 51's summary published absolutes, so they ride
+ * through here; a week with no absolutes shows direction only. The
  * stored DB week (manual entry) wins only when it is NEWER.
  */
 function marketPulseViewFromBenchmarks(now: Date): MarketPulseView {
